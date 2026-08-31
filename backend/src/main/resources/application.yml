@@ -36,4 +36,4 @@ app:
     secret: [REMOVED-JWT-SECRET][REMOVED-JWT-SECRET]
     expiration: 86400000  # 24小时（毫秒）
   upload:
-    path: ./uploads/
+    path: ../uploads/

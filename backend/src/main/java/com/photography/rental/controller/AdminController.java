@@ -28,7 +28,6 @@ public class AdminController {
         data.put("totalOrders", orderService.count());
         data.put("totalEquipment", equipmentService.count());
         data.put("totalUsers", userService.count());
-        // 本月新增订单数（按实际项目可以按月份条件查询）
         data.put("recentOrders", orderService.list(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Order>()
                         .orderByDesc(Order::getCreatedAt)
@@ -54,6 +53,17 @@ public class AdminController {
         Equipment eq = equipmentService.getById(id);
         if (eq == null) return Result.error(404, "器材不存在");
         eq.setStatus(status);
+        equipmentService.updateById(eq);
+        return Result.success();
+    }
+
+    /** 更新器材图片 */
+    @PutMapping("/equipment/images/{id}")
+    public Result<Void> updateEquipmentImages(@PathVariable Long id,
+                                               @RequestBody Map<String, String> body) {
+        Equipment eq = equipmentService.getById(id);
+        if (eq == null) return Result.error(404, "器材不存在");
+        eq.setImages(body.get("images"));
         equipmentService.updateById(eq);
         return Result.success();
     }
