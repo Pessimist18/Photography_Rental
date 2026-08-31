@@ -14,9 +14,11 @@
         </nav>
       </div>
       <div class="header-right">
-        <router-link v-if="userStore.isAdmin" to="/admin" class="nav-item admin-link">
-          管理后台
-        </router-link>
+        <template v-if="userStore.isAdmin">
+          <router-link to="/admin" class="nav-item admin-link">管理后台</router-link>
+          <router-link to="/admin/maintenance" class="nav-item admin-link">维保管理</router-link>
+          <router-link to="/admin/charts" class="nav-item admin-link">数据图表</router-link>
+        </template>
         <span v-if="userStore.isLogin" class="user-name">
           你好，{{ userStore.realName || userStore.username }}
         </span>

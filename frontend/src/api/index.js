@@ -31,3 +31,13 @@ export const rejectOrder = id => request.put(`/orders/admin/reject/${id}`)
 
 // ============ 图表接口 ============
 export const getCharts = () => request.get('/admin/charts')
+
+// ============ 维保接口 ============
+export const getMaintenanceList = (params) => request.get('/admin/maintenance/list', { params })
+export const createMaintenanceRecord = data => request.post('/admin/maintenance/create', data)
+export const updateMaintenanceStatus = (id, status) => request.put(`/admin/maintenance/status/${id}`, null, { params: { status } })
+
+// ============ 文件上传 ============
+export const uploadImage = formData => {
+  return request.post('/upload', formData)
+}

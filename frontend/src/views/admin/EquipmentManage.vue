@@ -10,7 +10,57 @@
         @keyup.enter="handleSearch"
       />
       <el-button type="primary" @click="handleSearch">搜索</el-button>
+
+      <!-- 上传图片按钮（打开选择弹窗） -->
+      <el-button type="success" @click="showSelectDialog = true" :loading="uploading">
+        <el-icon><Upload /></el-icon> 上传图片
+      </el-button>
     </div>
+
+    <!-- 器材选择弹窗 -->
+    <el-dialog v-model="showSelectDialog" title="选择器材上传图片" width="500px" :before-close="closeDialog">
+      <div class="select-form">
+        <el-form label-width="80px">
+          <el-form-item label="选择器材">
+            <el-select
+              v-model="selectedEquipmentId"
+              placeholder="请选择器材"
+              style="width:100%"
+              filterable
+            >
+              <el-option
+                v-for="eq in list"
+                :key="eq.id"
+                :label="eq.name"
+                :value="eq.id"
+              >
+                <span>{{ eq.name }}</span>
+                <span style="color:#888;font-size:12px;margin-left:8px">{{ eq.brand }} · {{ eq.model }}</span>
+              </el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="上传图片">
+            <input
+              ref="fileInput"
+              type="file"
+              accept="image/jpeg,image/png,image/gif"
+              style="display:none"
+              @change="onFileSelected"
+            />
+            <el-button @click="$refs.fileInput.click()" :disabled="!selectedEquipmentId">
+              {{ selectedFile ? selectedFile.name : '选择文件' }}
+            </el-button>
+            <span v-if="selectedFile" class="file-name">{{ selectedFile.name }}</span>
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <el-button @click="closeDialog">取消</el-button>
+        <el-button type="primary" :loading="uploading" :disabled="!selectedEquipmentId || !selectedFile" @click="doUpload">
+          确认上传
+        </el-button>
+      </template>
+    </el-dialog>
 
     <!-- 表格 -->
     <div class="table-wrapper">
@@ -66,18 +116,23 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getAdminEquipmentList, updateEquipmentStatus } from '@/api'
+import { getAdminEquipmentList, updateEquipmentStatus, uploadImage } from '@/api'
 import { ElMessage } from 'element-plus'
+import { Upload } from '@element-plus/icons-vue'
 
 const loading = ref(false)
 const keyword = ref('')
 const list = ref([])
+const uploading = ref(false)
+const showSelectDialog = ref(false)
+const selectedEquipmentId = ref(null)
+const selectedFile = ref(null)
 
 function getImageUrl(images) {
   if (!images) return ''
   try {
     const urls = JSON.parse(images)
-    return urls && urls[0] ? urls[0] : ''
+    return urls && urls.length > 0 ? urls[urls.length - 1] : ''
   } catch { return '' }
 }
 
@@ -111,6 +166,35 @@ function handleSearch() {
   loadData()
 }
 
+function onFileSelected(e) {
+  const file = e.target.files[0]
+  if (file) selectedFile.value = file
+}
+
+function closeDialog() {
+  showSelectDialog.value = false
+  selectedEquipmentId.value = null
+  selectedFile.value = null
+}
+
+async function doUpload() {
+  if (!selectedEquipmentId.value || !selectedFile.value) return
+  uploading.value = true
+  try {
+    const form = new FormData()
+    form.append('file', selectedFile.value)
+    form.append('equipmentId', selectedEquipmentId.value)
+    await uploadImage(form)
+    ElMessage.success('图片上传成功')
+    closeDialog()
+    loadData()
+  } catch (err) {
+    ElMessage.error(err.response?.data?.message || '上传失败，请重试')
+  } finally {
+    uploading.value = false
+  }
+}
+
 onMounted(loadData)
 </script>
 
@@ -125,6 +209,7 @@ onMounted(loadData)
   display: flex;
   gap: 12px;
   margin-bottom: 20px;
+  align-items: center;
 }
 
 .search-input { width: 280px; }
@@ -190,4 +275,67 @@ onMounted(loadData)
 .stock { color: rgba(255,255,255,0.5); font-size: 13px; }
 
 .status-tag { font-size: 12px; }
+
+.select-form { padding: 8px 0; }
+.file-name { margin-left: 12px; color: rgba(255,255,255,0.6); font-size: 13px; }
+
+:deep(.el-dialog) {
+  background: rgba(15, 23, 42, 0.95) !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  backdrop-filter: blur(8px);
+}
+
+:deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+:deep(.el-dialog__title) {
+  color: rgba(255,255,255,0.95) !important;
+}
+
+:deep(.el-dialog__body) {
+  color: rgba(255,255,255,0.8);
+}
+
+:deep(.el-dialog__footer) {
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+:deep(.el-form-item__label) {
+  color: rgba(255,255,255,0.7) !important;
+}
+
+:deep(.el-input__wrapper), :deep(.el-select .el-input__wrapper) {
+  background: rgba(255,255,255,0.06) !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.1) !important;
+}
+
+:deep(.el-input__inner) {
+  color: rgba(255,255,255,0.9) !important;
+}
+
+:deep(.el-select .el-input__inner) {
+  color: rgba(255,255,255,0.9) !important;
+}
+
+:deep(.el-popper .el-select-dropdown__item) {
+  color: rgba(255,255,255,0.8) !important;
+}
+
+:deep(.el-popper .el-select-dropdown__item.hover) {
+  background: rgba(59,130,246,0.15) !important;
+}
+
+:deep(.el-divider) {
+  border-color: rgba(255,255,255,0.08) !important;
+}
+
+:deep(.el-dialog__close) {
+  color: rgba(255,255,255,0.5) !important;
+}
+
+:deep(.el-dialog__close:hover) {
+  color: rgba(255,255,255,0.9) !important;
+}
+
 </style>

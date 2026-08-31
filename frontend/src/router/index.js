@@ -61,6 +61,12 @@ const routes = [
         component: () => import('@/views/admin/Charts.vue'),
         meta: { title: '数据图表', requiresAdmin: true }
       },
+      {
+        path: 'admin/maintenance',
+        name: 'AdminMaintenance',
+        component: () => import('@/views/admin/MaintenanceManage.vue'),
+        meta: { title: '维保管理', requiresAdmin: true }
+      },
     ]
   }
 ]
