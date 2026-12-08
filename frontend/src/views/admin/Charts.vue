@@ -68,8 +68,8 @@ function initCharts() {
 }
 
 function renderCharts(trend, status, hot) {
-  const sn = {PENDING:'待审核',PAID:'已支付',RENTING:'租赁中',COMPLETED:'已完成',CANCELLED:'已取消'}
-  const sc = {PENDING:'#909399',PAID:'#409eff',RENTING:'#e6a23c',COMPLETED:'#67c23a',CANCELLED:'#f56c6c'}
+  const sn = {PENDING:'待审核',PAID:'已支付',RENTING:'租赁中',COMPLETED:'已完成',CANCELLED:'已取消',OVERDUE:'已逾期'}
+  const sc = {PENDING:'#909399',PAID:'#409eff',RENTING:'#e6a23c',COMPLETED:'#67c23a',CANCELLED:'#f56c6c',OVERDUE:'#f97316'}
 
   const tooltipBase = {
     backgroundColor: 'rgba(15,23,42,0.92)',

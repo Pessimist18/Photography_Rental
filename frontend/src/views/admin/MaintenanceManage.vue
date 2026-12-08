@@ -68,6 +68,17 @@
       </el-table>
     </div>
 
+    <el-pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+      layout="total, sizes, prev, pager, next"
+      class="pagination"
+      @current-change="loadData"
+      @size-change="handleSizeChange"
+    />
+
     <el-empty v-if="!loading && list.length === 0" description="暂无维保记录" />
 
     <!-- 新建弹窗 -->
@@ -112,6 +123,9 @@ const loading = ref(false)
 const submitting = ref(false)
 const list = ref([])
 const activeStatus = ref(null)
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 const dialogVisible = ref(false)
 
 const form = ref({
@@ -150,11 +164,14 @@ function typeTagType(s) {
 async function loadData() {
   loading.value = true
   try {
-    const res = await getMaintenanceList()
-    const all = res.data || []
-    list.value = activeStatus.value !== null
-      ? all.filter(r => r.status === activeStatus.value)
-      : all
+    const res = await getMaintenanceList({
+      page: currentPage.value,
+      size: pageSize.value,
+      status: activeStatus.value || undefined
+    })
+    const pageData = res.data || {}
+    list.value = pageData.records || []
+    total.value = pageData.total || 0
   } finally {
     loading.value = false
   }
@@ -162,6 +179,12 @@ async function loadData() {
 
 function selectStatus(val) {
   activeStatus.value = val
+  currentPage.value = 1
+  loadData()
+}
+
+function handleSizeChange() {
+  currentPage.value = 1
   loadData()
 }
 
@@ -180,6 +203,7 @@ async function handleCreate() {
     await createMaintenanceRecord(form.value)
     ElMessage.success('创建成功')
     dialogVisible.value = false
+    currentPage.value = 1
     loadData()
   } finally {
     submitting.value = false
@@ -240,6 +264,11 @@ onMounted(loadData)
   overflow: hidden;
 }
 
+.pagination {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
 :deep(.el-table) {
   background: transparent !important;
   --el-table-border-color: rgba(255,255,255,0.08);
@@ -249,7 +278,7 @@ onMounted(loadData)
 :deep(.el-table th.el-table__cell) {
   background: rgba(15, 23, 42, 0.6) !important;
   color: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255,255,255,0.1) !important;
 }
 
 :deep(.el-table td.el-table__cell) {

@@ -7,23 +7,38 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Mapper
 public interface ScheduleMapper extends BaseMapper<Schedule> {
 
     /**
-     * 查指定器材在 [startTime, endTime] 区间内所有冲突的档期
-     * 冲突条件：新订单的 [startTime, endTime] 与已有档期存在重叠
-     * 重叠公式：已有.start < 新.end AND 已有.end > 新.start
+     * 器材按库存容量预约：汇总目标时段内所有有效档期的占用数量。
+     * 状态仅统计 BOOKED / ACTIVE，时间按半开区间重叠判断。
      */
-    @Select("SELECT * FROM schedule " +
-            "WHERE equipment_id = #{equipmentId} " +
+    @Select("SELECT COALESCE(SUM(quantity), 0) FROM schedule " +
+            "WHERE resource_type = 'EQUIPMENT' " +
+            "AND resource_id = #{equipmentId} " +
             "AND status IN ('BOOKED', 'ACTIVE') " +
             "AND start_time < #{endTime} " +
             "AND end_time > #{startTime}")
-    List<Schedule> findConflicts(
+    long sumEquipmentOccupiedQuantity(
             @Param("equipmentId") Long equipmentId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
+
+    /**
+     * 摄影师/化妆师为独占资源：目标时段存在任意有效重叠档期即冲突。
+     */
+    @Select("SELECT COUNT(1) FROM schedule " +
+            "WHERE resource_type = #{resourceType} " +
+            "AND resource_id = #{resourceId} " +
+            "AND status IN ('BOOKED', 'ACTIVE') " +
+            "AND start_time < #{endTime} " +
+            "AND end_time > #{startTime}")
+    long countPersonnelConflicts(
+            @Param("resourceType") String resourceType,
+            @Param("resourceId") Long resourceId,
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime
     );

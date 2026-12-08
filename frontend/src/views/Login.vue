@@ -151,6 +151,7 @@ const regFormRef = ref(null)
 async function handleLogin() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  userStore.logout()
   loading.value = true
   try {
     await userStore.login(form)

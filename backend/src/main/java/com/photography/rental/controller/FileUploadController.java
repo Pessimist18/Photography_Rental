@@ -1,37 +1,40 @@
 package com.photography.rental.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.photography.rental.common.Result;
-import com.photography.rental.entity.Equipment;
-import com.photography.rental.entity.EquipmentImage;
-import com.photography.rental.mapper.EquipmentImageMapper;
-import com.photography.rental.mapper.EquipmentMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import com.photography.rental.common.ImageUploadValidator;
+import com.photography.rental.service.FileUploadService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.unit.DataSize;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/upload")
+@RequiredArgsConstructor
 public class FileUploadController {
 
-    // 与 WebConfig 保持一致：使用 user.dir 作为基准目录
-    private static final String UPLOAD_DIR = System.getProperty("user.dir") + File.separator + "uploads" + File.separator;
+    private final FileUploadService fileUploadService;
 
-    @Autowired
-    private EquipmentImageMapper equipmentImageMapper;
+    @Value("${app.upload.path}")
+    private String uploadPath;
 
-    @Autowired
-    private EquipmentMapper equipmentMapper;
+    @Value("${app.upload.max-file-size}")
+    private DataSize maxFileSize;
 
     /**
-     * 上传图片并关联到指定器材
-     * 同时更新器材的 images JSON 字段和 equipment_image 表
+     * 保存文件后，再在同一事务中维护 equipment_image 和 equipment.images。
      */
     @PostMapping
     public Result<String> upload(
@@ -44,26 +47,27 @@ public class FileUploadController {
         if (equipmentId == null) {
             return Result.error(400, "必须指定器材ID");
         }
-
-        Equipment equipment = equipmentMapper.selectById(equipmentId);
-        if (equipment == null) {
-            return Result.error(404, "器材不存在");
+        if (file.getSize() > maxFileSize.toBytes()) {
+            return Result.error(400, "图片大小不能超过 " + maxFileSize.toMegabytes() + "MB");
         }
 
         String originalFilename = file.getOriginalFilename();
         String ext = "";
         if (originalFilename != null && originalFilename.contains(".")) {
-            ext = originalFilename.substring(originalFilename.lastIndexOf("."));
+            ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase(Locale.ROOT);
         }
-        if (!ext.equalsIgnoreCase(".jpg") && !ext.equalsIgnoreCase(".jpeg")
-                && !ext.equalsIgnoreCase(".png") && !ext.equalsIgnoreCase(".gif")) {
+        if (!ext.equals(".jpg") && !ext.equals(".jpeg")
+                && !ext.equals(".png") && !ext.equals(".gif")) {
             return Result.error(400, "只支持 jpg/png/gif 格式的图片");
+        }
+        if (!hasValidImageHeader(file, ext)) {
+            return Result.error(400, "文件内容与图片格式不匹配");
         }
 
         String savedName = UUID.randomUUID().toString().replace("-", "") + ext;
-        File dir = new File(UPLOAD_DIR);
-        if (!dir.exists()) {
-            dir.mkdirs();
+        File dir = resolveUploadDir();
+        if (!dir.exists() && !dir.mkdirs()) {
+            return Result.error("上传目录创建失败");
         }
         File dest = new File(dir, savedName);
         try {
@@ -73,35 +77,24 @@ public class FileUploadController {
         }
 
         String url = "/uploads/" + savedName;
-
-        // 存入 equipment_image 表
-        EquipmentImage image = new EquipmentImage();
-        image.setEquipmentId(equipmentId);
-        image.setUrl(url);
-        List<EquipmentImage> existing = equipmentImageMapper.selectList(
-                new LambdaQueryWrapper<EquipmentImage>().eq(EquipmentImage::getEquipmentId, equipmentId)
-                        .orderByDesc(EquipmentImage::getSort));
-        image.setSort(existing.size());
-        equipmentImageMapper.insert(image);
-
-        // 更新 equipment.images JSON（追加到数组）
-        List<String> imageUrls = new ArrayList<>();
-        if (equipment.getImages() != null && !equipment.getImages().isEmpty()) {
-            try {
-                imageUrls = new com.fasterxml.jackson.databind.ObjectMapper()
-                        .readValue(equipment.getImages(), com.fasterxml.jackson.databind.type.TypeFactory
-                                .defaultInstance().constructCollectionType(List.class, String.class));
-            } catch (Exception ignored) {
-            }
-        }
-        imageUrls.add(0, url);
-        try {
-            equipment.setImages(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(imageUrls));
-            equipmentMapper.updateById(equipment);
-        } catch (Exception e) {
-            return Result.error("更新器材图片失败：" + e.getMessage());
-        }
-
+        fileUploadService.associateImage(equipmentId, url);
         return Result.success(url);
+    }
+
+    private boolean hasValidImageHeader(MultipartFile file, String ext) {
+        try (InputStream input = file.getInputStream()) {
+            byte[] header = input.readNBytes(8);
+            return ImageUploadValidator.matchesExtension(ext, header);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private File resolveUploadDir() {
+        Path configuredPath = Paths.get(uploadPath);
+        Path resolvedPath = configuredPath.isAbsolute()
+                ? configuredPath
+                : Paths.get(System.getProperty("user.dir")).resolve(uploadPath).normalize();
+        return resolvedPath.toFile();
     }
 }

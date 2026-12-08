@@ -110,6 +110,17 @@
       </el-table>
     </div>
 
+    <el-pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+      layout="total, sizes, prev, pager, next"
+      class="pagination"
+      @current-change="loadData"
+      @size-change="handleSizeChange"
+    />
+
     <el-empty v-if="!loading && list.length === 0" description="暂无器材" />
   </div>
 </template>
@@ -123,6 +134,9 @@ import { Upload } from '@element-plus/icons-vue'
 const loading = ref(false)
 const keyword = ref('')
 const list = ref([])
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 const uploading = ref(false)
 const showSelectDialog = ref(false)
 const selectedEquipmentId = ref(null)
@@ -149,8 +163,14 @@ function statusTagType(s) {
 async function loadData() {
   loading.value = true
   try {
-    const res = await getAdminEquipmentList({ keyword: keyword.value.trim() || undefined })
-    list.value = res.data || []
+    const res = await getAdminEquipmentList({
+      page: currentPage.value,
+      size: pageSize.value,
+      keyword: keyword.value.trim() || undefined
+    })
+    const pageData = res.data || {}
+    list.value = pageData.records || []
+    total.value = pageData.total || 0
   } finally {
     loading.value = false
   }
@@ -163,12 +183,25 @@ async function handleStatus(id, newStatus) {
 }
 
 function handleSearch() {
+  currentPage.value = 1
+  loadData()
+}
+
+function handleSizeChange() {
+  currentPage.value = 1
   loadData()
 }
 
 function onFileSelected(e) {
   const file = e.target.files[0]
-  if (file) selectedFile.value = file
+  if (!file) return
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('图片大小不能超过 5MB')
+    e.target.value = ''
+    selectedFile.value = null
+    return
+  }
+  selectedFile.value = file
 }
 
 function closeDialog() {
@@ -221,6 +254,11 @@ onMounted(loadData)
   overflow: hidden;
 }
 
+.pagination {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
 :deep(.el-table) {
   background: transparent !important;
   --el-table-border-color: rgba(255,255,255,0.08);
@@ -230,7 +268,7 @@ onMounted(loadData)
 :deep(.el-table th.el-table__cell) {
   background: rgba(15, 23, 42, 0.6) !important;
   color: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255,255,255,0.1) !important;
 }
 
 :deep(.el-table td.el-table__cell) {

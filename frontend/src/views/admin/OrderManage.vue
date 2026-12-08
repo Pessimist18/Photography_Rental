@@ -17,7 +17,7 @@
 
     <!-- 表格 -->
     <div class="table-wrapper">
-      <el-table :data="list" border >
+      <el-table :data="list" border>
         <el-table-column prop="orderNo" label="订单号" min-width="200" />
         <el-table-column prop="userId" label="用户ID" min-width="80" />
         <el-table-column label="总金额" min-width="100">
@@ -62,6 +62,17 @@
       </el-table>
     </div>
 
+    <el-pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+      layout="total, sizes, prev, pager, next"
+      class="pagination"
+      @current-change="loadData"
+      @size-change="handleSizeChange"
+    />
+
     <el-empty v-if="!loading && list.length === 0" description="暂无订单" />
   </div>
 </template>
@@ -74,33 +85,54 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 const loading = ref(false)
 const list = ref([])
 const activeStatus = ref(null)
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 
 const statusOptions = [
   { label: '待审核', value: 'PENDING' },
   { label: '已支付', value: 'PAID' },
   { label: '租赁中', value: 'RENTING' },
   { label: '已完成', value: 'COMPLETED' },
-  { label: '已取消', value: 'CANCELLED' }
+  { label: '已取消', value: 'CANCELLED' },
+  { label: '已逾期', value: 'OVERDUE' }
 ]
 
 function statusText(s) {
-  const m = { PENDING:'待审核',PAID:'已支付',RENTING:'租赁中',COMPLETED:'已完成',CANCELLED:'已取消' }
+  const m = {
+    PENDING:'待审核',
+    PAID:'已支付',
+    RENTING:'租赁中',
+    COMPLETED:'已完成',
+    CANCELLED:'已取消',
+    OVERDUE:'已逾期'
+  }
   return m[s] || s
 }
 
 function statusTagType(s) {
-  const m = { PENDING:'warning',PAID:'primary',RENTING:'info',COMPLETED:'success',CANCELLED:'danger' }
+  const m = {
+    PENDING:'warning',
+    PAID:'primary',
+    RENTING:'info',
+    COMPLETED:'success',
+    CANCELLED:'danger',
+    OVERDUE:'danger'
+  }
   return m[s] || ''
 }
 
 async function loadData() {
   loading.value = true
   try {
-    const res = await getAdminOrderList()
-    const all = res.data || []
-    list.value = activeStatus.value !== null
-      ? all.filter(o => o.status === activeStatus.value)
-      : all
+    const res = await getAdminOrderList({
+      page: currentPage.value,
+      size: pageSize.value,
+      status: activeStatus.value || undefined
+    })
+    const pageData = res.data || {}
+    list.value = pageData.records || []
+    total.value = pageData.total || 0
   } finally {
     loading.value = false
   }
@@ -108,6 +140,12 @@ async function loadData() {
 
 function selectStatus(val) {
   activeStatus.value = val
+  currentPage.value = 1
+  loadData()
+}
+
+function handleSizeChange() {
+  currentPage.value = 1
   loadData()
 }
 
@@ -162,6 +200,11 @@ onMounted(loadData)
   overflow: hidden;
 }
 
+.pagination {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
 :deep(.el-table) {
   background: transparent !important;
   --el-table-border-color: rgba(255,255,255,0.08);
@@ -171,7 +214,7 @@ onMounted(loadData)
 :deep(.el-table th.el-table__cell) {
   background: rgba(15, 23, 42, 0.6) !important;
   color: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255,255,255,0.1) !important;
 }
 
 :deep(.el-table td.el-table__cell) {

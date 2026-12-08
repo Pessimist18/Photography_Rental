@@ -34,6 +34,35 @@
     </div>
   </section>
 
+  <!-- ===== 人员服务入口 ===== -->
+  <section class="services">
+    <div class="content-wrap">
+      <div class="section-title">专业服务预约</div>
+      <div class="service-grid">
+        <div class="service-card" @click="$router.push('/photographers')">
+          <div class="service-icon">
+            <el-icon><Camera /></el-icon>
+          </div>
+          <div class="service-copy">
+            <h3>摄影师预约</h3>
+            <p>按档期选择摄影师完成拍摄预约</p>
+          </div>
+          <el-button type="primary">查看摄影师</el-button>
+        </div>
+        <div class="service-card" @click="$router.push('/makeup-artists')">
+          <div class="service-icon">
+            <el-icon><MagicStick /></el-icon>
+          </div>
+          <div class="service-copy">
+            <h3>化妆师预约</h3>
+            <p>按档期选择化妆师完成造型预约</p>
+          </div>
+          <el-button type="primary">查看化妆师</el-button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== 热门器材 ===== -->
   <section class="hot-equipment">
     <div class="content-wrap">
@@ -70,6 +99,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getEquipmentList, getCategoryList } from '@/api'
+import { Camera, MagicStick } from '@element-plus/icons-vue'
 
 const categories = ref([])
 const hotList = ref([])
@@ -98,14 +128,9 @@ onMounted(async () => {
 
     // 加载器材
     const eqRes = await getEquipmentList({})
-    console.log("====原始器材数据====", eqRes.data)
-
-    // 先注释状态过滤！测试是否能显示器材
-    // const validData = eqRes.data.filter(item => item.status === 1)
     const validData = eqRes.data
 
     hotList.value = validData.slice(0, 8)
-    console.log("====最终渲染hotList====", hotList.value)
   } catch (err) {
     console.error('首页数据加载失败', err)
   }
@@ -235,6 +260,66 @@ onMounted(async () => {
 }
 
 /* ===== 热门器材 ===== */
+.services {
+  padding: 10px 0 20px;
+  background: #0f172a;
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.service-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.service-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(59, 130, 246, 0.65);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.38);
+}
+
+.service-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  font-size: 26px;
+}
+
+.service-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.service-copy h3 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: 19px;
+}
+
+.service-copy p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .hot-equipment {
   padding: 40px 0 80px;
   background: #0f172a;
@@ -307,5 +392,20 @@ onMounted(async () => {
   font-size: 12px;
   color: rgba(255,255,255,0.45);
   font-weight: 400;
+}
+
+@media (max-width: 760px) {
+  .service-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .service-card :deep(.el-button) {
+    margin-left: 76px;
+  }
 }
 </style>

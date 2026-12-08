@@ -34,7 +34,7 @@
           <div class="stat-icon" style="background:rgba(245,158,11,0.15)">
             <span>⏳</span>
           </div>
-          <div class="stat-value">{{ pendingCount }}</div>
+          <div class="stat-value">{{ data.pendingOrders }}</div>
           <div class="stat-label">待审核订单</div>
         </div>
       </el-col>
@@ -79,7 +79,7 @@
         </el-table-column>
         <el-table-column prop="status" label="状态" min-width="100">
           <template #default="{ row }">
-            <el-tag :type="{ PENDING:'warning',PAID:'primary',RENTING:'info',COMPLETED:'success',CANCELLED:'danger' }[row.status]">
+            <el-tag :type="{ PENDING:'warning',PAID:'primary',RENTING:'info',COMPLETED:'success',CANCELLED:'danger',OVERDUE:'danger' }[row.status]">
               {{ statusText(row.status) }}
             </el-tag>
           </template>
@@ -96,18 +96,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { getDashboard } from '@/api'
 
 const loading = ref(true)
-const data = ref({ totalEquipment: 0, totalOrders: 0, totalUsers: 0, recentOrders: [] })
-
-const pendingCount = computed(() =>
-  (data.value.recentOrders || []).filter(o => o.status === 'PENDING').length
-)
+const data = ref({ totalEquipment: 0, totalOrders: 0, totalUsers: 0, pendingOrders: 0, recentOrders: [] })
 
 function statusText(status) {
-  const map = { PENDING: '待审核', PAID: '已支付', RENTING: '租赁中', COMPLETED: '已完成', CANCELLED: '已取消' }
+  const map = { PENDING: '待审核', PAID: '已支付', RENTING: '租赁中', COMPLETED: '已完成', CANCELLED: '已取消', OVERDUE: '已逾期' }
   return map[status] || status
 }
 

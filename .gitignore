@@ -19,3 +19,12 @@ frontend/dist/
 *.jar
 *.war
 *.ear
+
+# === 上传文件（保留目录结构，忽略实际文件）===
+uploads/*
+!uploads/.gitkeep
+
+# === 调试截图 ===
+frontend_screenshot.png
+screenshot2.png
+upload_issue.png

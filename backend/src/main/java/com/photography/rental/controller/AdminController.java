@@ -1,6 +1,8 @@
 package com.photography.rental.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.photography.rental.common.PageResult;
 import com.photography.rental.common.Result;
 import com.photography.rental.entity.*;
 import com.photography.rental.service.*;
@@ -8,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -19,7 +20,6 @@ public class AdminController {
     private final EquipmentService equipmentService;
     private final OrderService orderService;
     private final UserService userService;
-    private final ScheduleService scheduleService;
 
     /** 获取后台首页数据看板 */
     @GetMapping("/dashboard")
@@ -28,32 +28,30 @@ public class AdminController {
         data.put("totalOrders", orderService.count());
         data.put("totalEquipment", equipmentService.count());
         data.put("totalUsers", userService.count());
-        data.put("recentOrders", orderService.list(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Order>()
-                        .orderByDesc(Order::getCreatedAt)
-                        .last("LIMIT 10")));
+        data.put("pendingOrders", orderService.count(
+                new LambdaQueryWrapper<Order>().eq(Order::getStatus, "PENDING")));
+
+        Page<Order> recentOrders = orderService.page(new Page<>(1, 10),
+                new LambdaQueryWrapper<Order>().orderByDesc(Order::getCreatedAt));
+        data.put("recentOrders", recentOrders.getRecords());
         return Result.success(data);
     }
 
-    /** 器材列表（含状态） */
+    /** 器材分页列表（含状态） */
     @GetMapping("/equipment/list")
-    public Result<List<Equipment>> equipmentList(
+    public Result<PageResult<Equipment>> equipmentList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String keyword) {
-        if (keyword != null && !keyword.isBlank()) {
-            return Result.success(equipmentService.list(
-                    new LambdaQueryWrapper<Equipment>().like(Equipment::getName, keyword)));
-        }
-        return Result.success(equipmentService.list());
+        return Result.success(PageResult.from(
+                equipmentService.getAdminPage(keyword, page, size)));
     }
 
     /** 修改器材状态（上架/下架/维修） */
     @PutMapping("/equipment/status/{id}")
     public Result<Void> updateEquipmentStatus(@PathVariable Long id,
                                               @RequestParam String status) {
-        Equipment eq = equipmentService.getById(id);
-        if (eq == null) return Result.error(404, "器材不存在");
-        eq.setStatus(status);
-        equipmentService.updateById(eq);
+        equipmentService.updateStatus(id, status);
         return Result.success();
     }
 
@@ -68,16 +66,39 @@ public class AdminController {
         return Result.success();
     }
 
-    /** 订单列表 */
+    /** 订单分页列表 */
     @GetMapping("/orders/list")
-    public Result<List<Order>> orderList() {
-        return Result.success(orderService.list());
+    public Result<PageResult<Order>> orderList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status) {
+        return Result.success(PageResult.from(
+                orderService.getAdminPage(status, page, size)));
     }
 
-    /** 用户列表 */
+    /** 审批通过订单 */
+    @PutMapping("/orders/approve/{id}")
+    public Result<Void> approveOrder(@PathVariable Long id) {
+        orderService.approveOrder(id);
+        return Result.success();
+    }
+
+    /** 拒绝订单并释放档期 */
+    @PutMapping("/orders/reject/{id}")
+    public Result<Void> rejectOrder(@PathVariable Long id) {
+        orderService.rejectOrder(id);
+        return Result.success();
+    }
+
+    /** 用户分页列表 */
     @GetMapping("/users/list")
-    public Result<List<User>> userList() {
-        return Result.success(userService.list());
+    public Result<PageResult<User>> userList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword) {
+        Page<User> userPage = userService.getAdminPage(keyword, page, size);
+        userPage.getRecords().forEach(user -> user.setPassword(null));
+        return Result.success(PageResult.from(userPage));
     }
 
     /** 获取图表数据 */

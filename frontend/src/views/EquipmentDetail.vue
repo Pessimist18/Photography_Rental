@@ -55,6 +55,7 @@
                   placeholder="选择开始时间"
                   style="width:100%"
                   format="YYYY-MM-DD HH:mm"
+                  value-format="YYYY-MM-DD HH:mm:ss"
                 />
               </el-form-item>
               <el-form-item label="结束时间">
@@ -64,6 +65,7 @@
                   placeholder="选择结束时间"
                   style="width:100%"
                   format="YYYY-MM-DD HH:mm"
+                  value-format="YYYY-MM-DD HH:mm:ss"
                 />
               </el-form-item>
               <el-form-item label="数量">
@@ -151,7 +153,11 @@ async function handleCreateOrder() {
       startTime: form.startTime,
       endTime: form.endTime,
       remark: form.remark,
-      items: [{ equipmentId: equipment.value.id, quantity: form.quantity }]
+      items: [{
+        resourceType: 'EQUIPMENT',
+        resourceId: equipment.value.id,
+        quantity: form.quantity
+      }]
     })
     ElMessage.success('预约成功！')
     router.push('/orders')
@@ -163,9 +169,14 @@ async function handleCreateOrder() {
 }
 
 onMounted(async () => {
-  const res = await getEquipmentDetail(route.params.id)
-  equipment.value = res.data
-  loading.value = false
+  try {
+    const res = await getEquipmentDetail(route.params.id)
+    equipment.value = res.data || {}
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '器材信息加载失败')
+  } finally {
+    loading.value = false
+  }
 })
 </script>
 

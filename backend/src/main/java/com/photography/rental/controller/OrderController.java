@@ -1,5 +1,7 @@
 package com.photography.rental.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.photography.rental.common.PageResult;
 import com.photography.rental.common.Result;
 import com.photography.rental.common.SecurityContextHelper;
 import com.photography.rental.dto.OrderRequest;
@@ -10,8 +12,6 @@ import com.photography.rental.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -24,7 +24,7 @@ public class OrderController {
     private Long getCurrentUserId() {
         String username = SecurityContextHelper.getCurrentUsername();
         if (username == null) throw new RuntimeException("未登录");
-        User user = userService.getOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
+        User user = userService.getOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUsername, username));
         if (user == null) throw new RuntimeException("用户不存在");
         return user.getId();
@@ -49,22 +49,12 @@ public class OrderController {
         return Result.success();
     }
 
-    @PutMapping("/admin/approve/{id}")
-    public Result<Void> adminApprove(@PathVariable Long id) {
-        orderService.approveOrder(id);
-        return Result.success();
-    }
-
-    @PutMapping("/admin/reject/{id}")
-    public Result<Void> adminReject(@PathVariable Long id) {
-        orderService.rejectOrder(id);
-        return Result.success();
-    }
-
     @GetMapping("/my")
-    public Result<List<Order>> myOrders(
+    public Result<PageResult<Order>> myOrders(
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return Result.success(orderService.getUserOrders(getCurrentUserId(), page, size));
+        return Result.success(PageResult.from(
+                orderService.getUserOrders(getCurrentUserId(), status, page, size)));
     }
 }

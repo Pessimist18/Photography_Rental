@@ -32,6 +32,30 @@ const routes = [
         meta: { title: '器材详情' }
       },
       {
+        path: 'photographers',
+        name: 'Photographers',
+        component: () => import('@/views/PersonnelList.vue'),
+        meta: { title: '摄影师预约', resourceType: 'PHOTOGRAPHER' }
+      },
+      {
+        path: 'photographers/:id',
+        name: 'PhotographerDetail',
+        component: () => import('@/views/PersonnelDetail.vue'),
+        meta: { title: '摄影师详情', resourceType: 'PHOTOGRAPHER' }
+      },
+      {
+        path: 'makeup-artists',
+        name: 'MakeupArtists',
+        component: () => import('@/views/PersonnelList.vue'),
+        meta: { title: '化妆师预约', resourceType: 'MAKEUP_ARTIST' }
+      },
+      {
+        path: 'makeup-artists/:id',
+        name: 'MakeupArtistDetail',
+        component: () => import('@/views/PersonnelDetail.vue'),
+        meta: { title: '化妆师详情', resourceType: 'MAKEUP_ARTIST' }
+      },
+      {
         path: 'orders',
         name: 'Orders',
         component: () => import('@/views/Orders.vue'),
@@ -48,6 +72,18 @@ const routes = [
         name: 'AdminEquipment',
         component: () => import('@/views/admin/EquipmentManage.vue'),
         meta: { title: '器材管理', requiresAdmin: true }
+      },
+      {
+        path: 'admin/photographers',
+        name: 'AdminPhotographers',
+        component: () => import('@/views/admin/PersonnelManage.vue'),
+        meta: { title: '摄影师管理', requiresAdmin: true, resourceType: 'PHOTOGRAPHER' }
+      },
+      {
+        path: 'admin/makeup-artists',
+        name: 'AdminMakeupArtists',
+        component: () => import('@/views/admin/PersonnelManage.vue'),
+        meta: { title: '化妆师管理', requiresAdmin: true, resourceType: 'MAKEUP_ARTIST' }
       },
       {
         path: 'admin/orders',
@@ -77,25 +113,19 @@ const router = createRouter({
 })
 
 // 路由守卫：未登录跳转登录页，管理员页面校验角色
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} - 摄影装备租赁` : '摄影装备租赁'
   const userStore = useUserStore()
 
-  if (to.path !== '/login' && !userStore.token) {
-    // 未登录用户：允许浏览首页和器材，但拦截需要交互的页面
-    const publicPaths = ['/home', '/equipment', '/equipment/:id']
-    const isPublicPage = publicPaths.some(p => to.path.startsWith(p.replace(':id', '')))
-    if (!isPublicPage) {
-      next('/login')
-      return
+  // 管理员页面需要登录且具备 ADMIN 角色；越权后端接口仍会拒绝
+  if (to.meta.requiresAdmin) {
+    if (!userStore.isLogin) {
+      return '/login'
+    }
+    if (!userStore.isAdmin) {
+      return '/home'
     }
   }
-  // 管理员页面仍然只允许登录用户访问
-  if (to.meta.requiresAdmin && !userStore.isLogin) {
-    next('/login')
-    return
-  }
-  next()
 })
 
 export default router

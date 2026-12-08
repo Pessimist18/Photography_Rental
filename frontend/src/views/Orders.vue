@@ -1,6 +1,5 @@
-﻿<template>
+<template>
   <div class="page-container">
-    <!-- 状态筛选 -->
     <div class="filter-bar">
       <span
         v-for="s in statusOptions"
@@ -15,8 +14,7 @@
       </span>
     </div>
 
-    <!-- 表格 -->
-    <div class="table-wrapper">
+    <div v-loading="loading" class="table-wrapper">
       <el-table :data="list" border>
         <el-table-column prop="orderNo" label="订单号" min-width="200" />
         <el-table-column label="总金额" min-width="100">
@@ -38,6 +36,9 @@
         <el-table-column label="开始时间" min-width="155">
           <template #default="{ row }">{{ row.startTime?.slice(0,16) }}</template>
         </el-table-column>
+        <el-table-column label="结束时间" min-width="155">
+          <template #default="{ row }">{{ row.endTime?.slice(0,16) }}</template>
+        </el-table-column>
         <el-table-column label="操作" min-width="140" fixed="right">
           <template #default="{ row }">
             <el-button
@@ -47,16 +48,30 @@
               @click="handleCancel(row.id)"
             >取消</el-button>
             <el-button
-              v-if="row.status === 'RENTING'"
+              v-if="row.status === 'RENTING' || row.status === 'OVERDUE'"
               size="small"
               type="success"
               @click="handleComplete(row.id)"
             >归还</el-button>
-            <span v-if="row.status !== 'PENDING' && row.status !== 'RENTING'" style="color:rgba(255,255,255,0.3);font-size:13px">—</span>
+            <span
+              v-if="row.status !== 'PENDING' && row.status !== 'RENTING' && row.status !== 'OVERDUE'"
+              class="empty-action"
+            >—</span>
           </template>
         </el-table-column>
       </el-table>
     </div>
+
+    <el-pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+      layout="total, sizes, prev, pager, next"
+      class="pagination"
+      @current-change="loadData"
+      @size-change="handleSizeChange"
+    />
 
     <el-empty v-if="!loading && list.length === 0" description="暂无订单" />
   </div>
@@ -64,23 +79,19 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { getMyOrders, cancelOrder, completeOrder } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/store/user'
 
+const router = useRouter()
 const userStore = useUserStore()
 const loading = ref(false)
 const list = ref([])
 const activeStatus = ref(null)
-
-onMounted(() => {
-  if (!userStore.isLogin) {
-    ElMessage.warning('请先登录后查看订单')
-    router.push('/login')
-    return
-  }
-  loadData()
-})
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 
 const statusOptions = [
   { label: '待审核', value: 'PENDING' },
@@ -102,13 +113,17 @@ function statusTagType(s) {
 }
 
 async function loadData() {
+  if (!userStore.isLogin) return
   loading.value = true
   try {
-    const res = await getMyOrders({ page: 1, size: 20 })
-    const all = res.data || []
-    list.value = activeStatus.value !== null
-      ? all.filter(o => o.status === activeStatus.value)
-      : all
+    const res = await getMyOrders({
+      page: currentPage.value,
+      size: pageSize.value,
+      status: activeStatus.value || undefined
+    })
+    const pageData = res.data || {}
+    list.value = pageData.records || []
+    total.value = pageData.total || 0
   } finally {
     loading.value = false
   }
@@ -116,6 +131,12 @@ async function loadData() {
 
 function selectStatus(val) {
   activeStatus.value = val
+  currentPage.value = 1
+  loadData()
+}
+
+function handleSizeChange() {
+  currentPage.value = 1
   loadData()
 }
 
@@ -132,10 +153,10 @@ async function handleCancel(id) {
 }
 
 async function handleComplete(id) {
-  await ElMessageBox.confirm('确认归还器材？', '提示', { type: 'warning' })
+  await ElMessageBox.confirm('确认完成该预约？', '提示', { type: 'warning' })
   try {
     await completeOrder(id)
-    ElMessage.success('归还成功')
+    ElMessage.success('预约已完成')
   } catch (e) {
     ElMessage.error(e.response?.data?.message || '归还失败')
     return
@@ -143,7 +164,14 @@ async function handleComplete(id) {
   loadData()
 }
 
-onMounted(loadData)
+onMounted(() => {
+  if (!userStore.isLogin) {
+    ElMessage.warning('请先登录后查看订单')
+    router.push('/login')
+    return
+  }
+  loadData()
+})
 </script>
 
 <style scoped>
@@ -181,6 +209,11 @@ onMounted(loadData)
   overflow: hidden;
 }
 
+.pagination {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
 :deep(.el-table) {
   background: transparent !important;
   --el-table-border-color: rgba(255,255,255,0.08);
@@ -208,4 +241,5 @@ onMounted(loadData)
 }
 
 .status-tag { font-size: 12px; }
+.empty-action { color: rgba(255,255,255,0.3); font-size: 13px; }
 </style>

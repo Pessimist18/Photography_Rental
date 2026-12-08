@@ -1,5 +1,7 @@
 package com.photography.rental.dto;
 
+import com.photography.rental.common.ResourceType;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -21,14 +23,22 @@ public class OrderRequest {
     /** 订单备注 */
     private String remark;
 
-    /** 订单项列表：每个器材 + 数量 */
-    @NotEmpty(message = "请至少添加一件器材")
+    /** 订单项列表：器材或人员服务 */
+    @NotEmpty(message = "请至少添加一个预约条目")
     private List<OrderItemRequest> items;
 
     @Data
     public static class OrderItemRequest {
-        @NotNull(message = "器材ID不能为空")
+        /** 资源类型；旧版器材下单可不传，系统按器材处理 */
+        private ResourceType resourceType;
+
+        /** 统一资源ID；未传时可回退使用 equipmentId */
+        private Long resourceId;
+
+        /** 兼容旧前端：器材ID */
         private Long equipmentId;
+
+        @Min(value = 1, message = "租赁数量至少为1")
         private Integer quantity = 1;
     }
 }

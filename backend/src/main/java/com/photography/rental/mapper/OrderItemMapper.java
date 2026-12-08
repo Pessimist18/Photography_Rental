@@ -14,6 +14,7 @@ public interface OrderItemMapper extends BaseMapper<OrderItem> {
     /** 热门器材 TopN */
     @Select("SELECT equipment_name, SUM(quantity) as total_rent " +
             "FROM order_item " +
+            "WHERE resource_type = 'EQUIPMENT' " +
             "GROUP BY equipment_id, equipment_name " +
             "ORDER BY total_rent DESC " +
             "LIMIT #{limit}")
