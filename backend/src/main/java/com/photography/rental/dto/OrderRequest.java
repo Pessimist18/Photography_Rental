@@ -1,5 +1,6 @@
 package com.photography.rental.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.photography.rental.common.ResourceType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -14,10 +15,12 @@ public class OrderRequest {
 
     /** 租赁开始时间 */
     @NotNull(message = "开始时间不能为空")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime startTime;
 
     /** 租赁结束时间 */
     @NotNull(message = "结束时间不能为空")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime endTime;
 
     /** 订单备注 */
