@@ -35,6 +35,18 @@ public class Equipment {
     /** 可用库存 */
     private Integer availableStock;
 
+    /** 响应展示字段：租期容量上限，不落库 */
+    @TableField(exist = false)
+    private Integer capacityStock;
+
+    /** 响应展示字段：可用量统计租期起点 */
+    @TableField(exist = false)
+    private LocalDateTime stockPeriodStart;
+
+    /** 响应展示字段：可用量统计租期终点 */
+    @TableField(exist = false)
+    private LocalDateTime stockPeriodEnd;
+
     /** 图片列表JSON，前端解析 */
     private String images;
 

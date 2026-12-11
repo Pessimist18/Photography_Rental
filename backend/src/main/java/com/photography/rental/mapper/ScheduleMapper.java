@@ -5,11 +5,16 @@ import com.photography.rental.entity.Schedule;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface ScheduleMapper extends BaseMapper<Schedule> {
+
+    @Select("SELECT * FROM schedule WHERE id = #{id} FOR UPDATE")
+    Schedule selectByIdForUpdate(@Param("id") Long id);
 
     /**
      * 器材按库存容量预约：汇总目标时段内所有有效档期的占用数量。
@@ -42,4 +47,39 @@ public interface ScheduleMapper extends BaseMapper<Schedule> {
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime
     );
+
+    @Select("SELECT * FROM schedule " +
+            "WHERE resource_type = 'EQUIPMENT' AND resource_id = #{equipmentId} " +
+            "AND status IN ('BOOKED', 'ACTIVE') " +
+            "ORDER BY start_time ASC, id ASC")
+    List<Schedule> selectEquipmentCapacityPeriods(@Param("equipmentId") Long equipmentId);
+
+    @Select("SELECT * FROM schedule " +
+            "WHERE resource_type = 'EQUIPMENT' AND resource_id = #{equipmentId} " +
+            "AND status IN ('BOOKED', 'ACTIVE') " +
+            "AND start_time < #{endTime} " +
+            "AND end_time > #{startTime} " +
+            "ORDER BY start_time ASC, id ASC")
+    List<Schedule> selectEquipmentCapacityPeriodsBetween(
+            @Param("equipmentId") Long equipmentId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
+
+    @Select("SELECT COUNT(1) FROM schedule " +
+            "WHERE resource_type = #{resourceType} AND resource_id = #{resourceId} " +
+            "AND status IN ('BOOKED', 'ACTIVE')")
+    long countActivePersonnelSchedules(
+            @Param("resourceType") String resourceType,
+            @Param("resourceId") Long resourceId
+    );
+
+    @Update("UPDATE schedule SET status = #{nextStatus} " +
+            "WHERE id = #{id} AND status IN ('BOOKED', 'ACTIVE')")
+    int updateActiveStatus(
+            @Param("id") Long id,
+            @Param("nextStatus") String nextStatus
+    );
+
+    @Update("UPDATE schedule SET status = 'ACTIVE' WHERE id = #{id} AND status = 'BOOKED'")
+    int activateIfBooked(@Param("id") Long id);
 }

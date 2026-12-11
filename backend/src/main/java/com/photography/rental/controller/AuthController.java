@@ -3,7 +3,7 @@ package com.photography.rental.controller;
 import com.photography.rental.common.Result;
 import com.photography.rental.dto.LoginRequest;
 import com.photography.rental.dto.LoginResponse;
-import com.photography.rental.entity.User;
+import com.photography.rental.dto.RegisterRequest;
 import com.photography.rental.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +22,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Result<Void> register(@Valid @RequestBody User user) {
-        userService.register(user);
+    public Result<Void> register(@Valid @RequestBody RegisterRequest request) {
+        userService.register(request);
         return Result.success();
     }
 }

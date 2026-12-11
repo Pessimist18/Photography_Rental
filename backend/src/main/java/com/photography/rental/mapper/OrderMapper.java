@@ -3,17 +3,48 @@ package com.photography.rental.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.photography.rental.entity.Order;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 @Mapper
 public interface OrderMapper extends BaseMapper<Order> {
 
-    /** 近N天已完成订单的日收入趋势 */
+    @Select("SELECT * FROM `order` WHERE id = #{id} FOR UPDATE")
+    Order selectByIdForUpdate(@Param("id") Long id);
+
+    @Update("UPDATE `order` SET status = #{nextStatus}, updated_at = CURRENT_TIMESTAMP "
+            + "WHERE id = #{id} AND status = #{expectedStatus}")
+    int updateStatusIfCurrent(
+            @Param("id") Long id,
+            @Param("expectedStatus") String expectedStatus,
+            @Param("nextStatus") String nextStatus
+    );
+
+    @Select("SELECT id FROM `order` "
+            + "WHERE status = #{status} AND start_time <= #{now} ORDER BY id ASC")
+    List<Long> selectIdsByStatusAndStartTimeAtOrBefore(
+            @Param("status") String status,
+            @Param("now") LocalDateTime now
+    );
+
+    @Select("SELECT id FROM `order` "
+            + "WHERE status = #{status} AND end_time < #{now} ORDER BY id ASC")
+    List<Long> selectIdsByStatusAndEndTimeBefore(
+            @Param("status") String status,
+            @Param("now") LocalDateTime now
+    );
+
+    /**
+     * Order rent revenue recognizes the non-refundable rental portion only.
+     * Deposit is excluded; current schema still has no cash receipt/refund ledger.
+     */
     @Select("SELECT DATE_FORMAT(created_at, '%Y-%m-%d') as date, " +
-            "SUM(actual_amount) as revenue " +
+            "SUM(total_amount - COALESCE(discount_amount, 0)) as revenue " +
             "FROM `order` " +
             "WHERE created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY) " +
             "AND status = 'COMPLETED' " +

@@ -7,9 +7,11 @@ import com.photography.rental.common.BusinessException;
 import com.photography.rental.common.JwtUtils;
 import com.photography.rental.dto.LoginRequest;
 import com.photography.rental.dto.LoginResponse;
+import com.photography.rental.dto.RegisterRequest;
 import com.photography.rental.entity.User;
 import com.photography.rental.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -53,16 +55,21 @@ public class UserService extends ServiceImpl<UserMapper, User> implements UserDe
     /**
      * 注册：密码加密后存入数据库
      */
-    public void register(User user) {
+    public void register(RegisterRequest request) {
+        validateRegistration(request);
+        String username = request.getUsername();
         long count = this.count(new LambdaQueryWrapper<User>()
-                .eq(User::getUsername, user.getUsername()));
+                .eq(User::getUsername, username));
         if (count > 0) {
-            throw new BusinessException("用户名已存在");
+            throw new BusinessException(409, "用户名已存在");
         }
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole("USER");
-        user.setStatus(1);
-        this.save(user);
+        User user = request.toUser();
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        try {
+            this.save(user);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(409, "用户名已存在");
+        }
     }
 
     /**
@@ -105,5 +112,25 @@ public class UserService extends ServiceImpl<UserMapper, User> implements UserDe
         }
         user.setPassword(null);
         return user;
+    }
+
+    private void validateRegistration(RegisterRequest request) {
+        if (request == null) {
+            throw new BusinessException(400, "注册请求不能为空");
+        }
+        String username = request.getUsername();
+        if (username == null || username.isBlank()) {
+            throw new BusinessException(400, "用户名不能为空");
+        }
+        if (username.length() < 3 || username.length() > 50) {
+            throw new BusinessException(400, "用户名长度必须为3-50个字符");
+        }
+        String password = request.getPassword();
+        if (password == null || password.isBlank()) {
+            throw new BusinessException(400, "密码不能为空");
+        }
+        if (password.length() < 6 || password.length() > 72) {
+            throw new BusinessException(400, "密码长度必须为6-72个字符");
+        }
     }
 }

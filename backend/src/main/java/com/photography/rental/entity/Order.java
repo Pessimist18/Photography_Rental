@@ -28,7 +28,7 @@ public class Order {
     /** 优惠金额 */
     private BigDecimal discountAmount;
 
-    /** 实付金额 */
+    /** 下单时应付金额：totalAmount + depositAmount，不代表支付流水已确认 */
     private BigDecimal actualAmount;
 
     /** PENDING / PAID / RENTING / COMPLETED / CANCELLED / OVERDUE */

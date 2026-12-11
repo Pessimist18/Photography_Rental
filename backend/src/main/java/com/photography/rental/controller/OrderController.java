@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.photography.rental.common.PageResult;
 import com.photography.rental.common.Result;
 import com.photography.rental.common.SecurityContextHelper;
+import com.photography.rental.dto.OrderDetailResponse;
 import com.photography.rental.dto.OrderRequest;
 import com.photography.rental.entity.Order;
 import com.photography.rental.entity.User;
+import com.photography.rental.service.OrderDetailService;
 import com.photography.rental.service.OrderService;
 import com.photography.rental.service.UserService;
 import jakarta.validation.Valid;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderDetailService orderDetailService;
     private final UserService userService;
 
     private Long getCurrentUserId() {
@@ -56,5 +59,10 @@ public class OrderController {
             @RequestParam(defaultValue = "10") int size) {
         return Result.success(PageResult.from(
                 orderService.getUserOrders(getCurrentUserId(), status, page, size)));
+    }
+
+    @GetMapping("/{id}")
+    public Result<OrderDetailResponse> detail(@PathVariable Long id) {
+        return Result.success(orderDetailService.getUserOrderDetail(id, getCurrentUserId()));
     }
 }

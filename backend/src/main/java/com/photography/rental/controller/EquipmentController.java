@@ -1,12 +1,16 @@
 package com.photography.rental.controller;
 
 import com.photography.rental.common.Result;
+import com.photography.rental.common.BusinessException;
 import com.photography.rental.entity.Equipment;
 import com.photography.rental.service.EquipmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.util.List;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/equipment")
@@ -18,17 +22,31 @@ public class EquipmentController {
     @GetMapping("/list")
     public Result<List<Equipment>> list(
             @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
+            @RequestParam(required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime) {
         if (keyword != null && !keyword.isBlank()) {
-            return Result.success(equipmentService.searchByName(keyword));
+            return Result.success(equipmentService.searchByName(keyword, startTime, endTime));
         }
-        return Result.success(equipmentService.listByCategory(categoryId));
+        return Result.success(equipmentService.listByCategory(categoryId, startTime, endTime));
     }
 
     @GetMapping("/{id}")
-    public Result<Equipment> getById(@PathVariable Long id) {
+    public Result<Equipment> getById(
+            @PathVariable Long id,
+            @RequestParam(required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
+            @RequestParam(required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime) {
         Equipment eq = equipmentService.getById(id);
-        if (eq == null) return Result.error(404, "器材不存在");
-        return Result.success(eq);
+        if (eq == null) throw new BusinessException(404, "器材不存在");
+        return Result.success(equipmentService
+                .listByCategory(eq.getCategoryId(), startTime, endTime)
+                .stream()
+                .filter(item -> item.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(404, "器材不存在")));
     }
 }

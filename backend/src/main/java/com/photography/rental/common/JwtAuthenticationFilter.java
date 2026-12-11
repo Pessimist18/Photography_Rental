@@ -4,6 +4,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
 
     @Override
     protected void doFilterInternal(
@@ -37,25 +41,38 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
-        if (!jwtUtils.validateToken(token)) {
-            filterChain.doFilter(request, response);
+        Claims claims;
+        try {
+            claims = jwtUtils.parseToken(token);
+        } catch (ExpiredJwtException e) {
+            request.setAttribute(RestAuthenticationEntryPoint.MESSAGE_ATTRIBUTE, "登录已过期，请重新登录");
+            authenticationEntryPoint.commence(request, response,
+                    new org.springframework.security.authentication.InsufficientAuthenticationException("Token expired"));
+            return;
+        } catch (JwtException | IllegalArgumentException e) {
+            request.setAttribute(RestAuthenticationEntryPoint.MESSAGE_ATTRIBUTE, "无效的登录凭证");
+            authenticationEntryPoint.commence(request, response,
+                    new org.springframework.security.authentication.InsufficientAuthenticationException("Invalid token"));
             return;
         }
 
-        Long userId = jwtUtils.getUserIdFromToken(token);
-        String username = jwtUtils.getUsernameFromToken(token);
-        String role = jwtUtils.getRoleFromToken(token);
+        Long userId = claims.get("userId", Long.class);
+        String username = claims.getSubject();
 
         UserDetails userDetails;
         try {
             userDetails = userDetailsService.loadUserByUsername(username);
         } catch (UsernameNotFoundException e) {
-            filterChain.doFilter(request, response);
+            request.setAttribute(RestAuthenticationEntryPoint.MESSAGE_ATTRIBUTE, "账号不可用或登录已失效");
+            authenticationEntryPoint.commence(request, response,
+                    new org.springframework.security.authentication.InsufficientAuthenticationException("User unavailable"));
             return;
         }
 
         if (!userDetails.isEnabled()) {
-            filterChain.doFilter(request, response);
+            request.setAttribute(RestAuthenticationEntryPoint.MESSAGE_ATTRIBUTE, "账号不可用或登录已失效");
+            authenticationEntryPoint.commence(request, response,
+                    new org.springframework.security.authentication.InsufficientAuthenticationException("User disabled"));
             return;
         }
 
@@ -66,7 +83,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 把 userId 和 role 放到请求属性里，Controller 可以直接取
         request.setAttribute("userId", userId);
-        request.setAttribute("role", role);
+        if (userDetails.getAuthorities() != null && !userDetails.getAuthorities().isEmpty()) {
+            String authority = userDetails.getAuthorities().iterator().next().getAuthority();
+            request.setAttribute("role", authority.startsWith("ROLE_") ? authority.substring(5) : authority);
+        }
 
         filterChain.doFilter(request, response);
     }

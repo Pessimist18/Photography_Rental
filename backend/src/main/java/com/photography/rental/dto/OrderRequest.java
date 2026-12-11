@@ -5,6 +5,7 @@ import com.photography.rental.common.ResourceType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,10 @@ public class OrderRequest {
 
     /** 订单备注 */
     private String remark;
+
+    /** 幂等键：同一次预约意图重试时复用，服务端据此返回同一订单 */
+    @Pattern(regexp = "^[0-9a-fA-F]{32}$", message = "幂等键格式不合法")
+    private String requestId;
 
     /** 订单项列表：器材或人员服务 */
     @NotEmpty(message = "请至少添加一个预约条目")

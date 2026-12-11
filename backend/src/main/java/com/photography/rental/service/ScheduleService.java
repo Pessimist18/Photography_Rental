@@ -43,6 +43,7 @@ public class ScheduleService extends ServiceImpl<ScheduleMapper, Schedule> {
         if (quantity < 1) {
             throw new BusinessException(400, "预约数量至少为1");
         }
+        validateTimeRange(startTime, endTime);
 
         Schedule schedule = new Schedule();
         schedule.setEquipmentId(resourceType == ResourceType.EQUIPMENT ? resourceId : null);
@@ -61,24 +62,22 @@ public class ScheduleService extends ServiceImpl<ScheduleMapper, Schedule> {
      * 归还完成：更新档期状态为 COMPLETED。库存按时间段动态计算，不再增减 availableStock。
      */
     public void completeSchedule(Long scheduleId) {
-        Schedule schedule = this.getById(scheduleId);
-        if (schedule == null) {
-            throw new BusinessException(404, "档期记录不存在");
+        if (this.baseMapper.updateActiveStatus(scheduleId, "COMPLETED") != 1) {
+            throw new BusinessException(409, "档期状态已变更，请刷新后重试");
         }
-        schedule.setStatus("COMPLETED");
-        this.updateById(schedule);
     }
 
     /**
      * 取消订单：更新档期状态为 CANCELLED。有效档期减少后，时段占用总量自动下降。
      */
     public void cancelSchedule(Long scheduleId) {
-        Schedule schedule = this.getById(scheduleId);
-        if (schedule == null) {
-            throw new BusinessException(404, "档期记录不存在");
+        if (this.baseMapper.updateActiveStatus(scheduleId, "CANCELLED") != 1) {
+            throw new BusinessException(409, "档期状态已变更，请刷新后重试");
         }
-        schedule.setStatus("CANCELLED");
-        this.updateById(schedule);
+    }
+
+    public void activateSchedule(Long scheduleId) {
+        this.baseMapper.activateIfBooked(scheduleId);
     }
 
     private void validateTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
