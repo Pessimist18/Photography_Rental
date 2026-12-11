@@ -1,36 +1,32 @@
 <template>
-  <div class="page-container">
-    <!-- 顶部操作栏 -->
-    <div class="toolbar">
+  <div class="admin-page">
+    <div class="admin-toolbar">
       <el-button type="primary" @click="openCreateDialog">
-        + 新建维保记录
+        新建维保记录
       </el-button>
-      <div class="filter-group">
+      <div class="filter-chips maintenance-chips">
         <span
           v-for="s in statusOptions"
           :key="s.value"
-          :class="['status-tag-filter', activeStatus === s.value ? 'active' : '']"
+          :class="['filter-chip', activeStatus === s.value ? 'active' : '']"
           @click="selectStatus(s.value)"
         >{{ s.label }}</span>
         <span
-          :class="['status-tag-filter', activeStatus === null ? 'active' : '']"
+          :class="['filter-chip', activeStatus === null ? 'active' : '']"
           @click="selectStatus(null)"
         >全部</span>
       </div>
     </div>
 
-    <!-- 表格 -->
-    <div class="table-wrapper">
-      <el-table :data="list" border>
+    <div class="table-card" v-loading="loading">
+      <el-table :data="list" border class="admin-table">
         <el-table-column prop="id" label="ID" width="60" />
         <el-table-column label="器材ID" min-width="100">
           <template #default="{ row }">#{{ row.equipmentId }}</template>
         </el-table-column>
         <el-table-column label="类型" min-width="100">
           <template #default="{ row }">
-            <el-tag :type="typeTagType(row.type)">
-              {{ typeText(row.type) }}
-            </el-tag>
+            <StatusTag :status="row.type" />
           </template>
         </el-table-column>
         <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
@@ -39,9 +35,7 @@
         </el-table-column>
         <el-table-column label="状态" min-width="100">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)">
-              {{ statusText(row.status) }}
-            </el-tag>
+            <StatusTag :status="row.status" />
           </template>
         </el-table-column>
         <el-table-column prop="createdBy" label="创建人ID" min-width="100" />
@@ -62,7 +56,7 @@
               type="success"
               @click="handleAction(row.id, 'COMPLETED')"
             >完成</el-button>
-            <span v-if="row.status === 'COMPLETED'" style="color:rgba(255,255,255,0.3);font-size:13px">已完成</span>
+            <span v-if="row.status === 'COMPLETED'" class="empty-action">已完成</span>
           </template>
         </el-table-column>
       </el-table>
@@ -74,14 +68,13 @@
       :total="total"
       :page-sizes="[10, 20, 50]"
       layout="total, sizes, prev, pager, next"
-      class="pagination"
+      class="pagination-bar"
       @current-change="loadData"
       @size-change="handleSizeChange"
     />
 
     <el-empty v-if="!loading && list.length === 0" description="暂无维保记录" />
 
-    <!-- 新建弹窗 -->
     <el-dialog
       v-model="dialogVisible"
       title="新建维保记录"
@@ -118,6 +111,7 @@
 import { ref, onMounted } from 'vue'
 import { getMaintenanceList, createMaintenanceRecord, updateMaintenanceStatus } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import StatusTag from '@/components/StatusTag.vue'
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -140,26 +134,6 @@ const statusOptions = [
   { label: '进行中', value: 'IN_PROGRESS' },
   { label: '已完成', value: 'COMPLETED' }
 ]
-
-function statusText(s) {
-  const m = { PENDING: '待处理', IN_PROGRESS: '进行中', COMPLETED: '已完成' }
-  return m[s] || s
-}
-
-function statusTagType(s) {
-  const m = { PENDING: 'warning', IN_PROGRESS: 'primary', COMPLETED: 'success' }
-  return m[s] || ''
-}
-
-function typeText(s) {
-  const m = { DAMAGE: '损坏', REPAIR: '维修', INSPECTION: '巡检' }
-  return m[s] || s
-}
-
-function typeTagType(s) {
-  const m = { DAMAGE: 'danger', REPAIR: 'warning', INSPECTION: 'info' }
-  return m[s] || ''
-}
 
 async function loadData() {
   loading.value = true
@@ -222,76 +196,7 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.page-container {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.filter-group {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.status-tag-filter {
-  padding: 6px 16px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 20px;
-  color: rgba(255,255,255,0.6);
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.status-tag-filter:hover { border-color: #3b82f6; color: #fff; }
-.status-tag-filter.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
-
-.table-wrapper {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.pagination {
-  margin-top: 18px;
-  justify-content: flex-end;
-}
-
-:deep(.el-table) {
-  background: transparent !important;
-  --el-table-border-color: rgba(255,255,255,0.08);
-  --el-table-header-bg-color: rgba(255,255,255,0.05);
-}
-
-:deep(.el-table th.el-table__cell) {
-  background: rgba(15, 23, 42, 0.6) !important;
-  color: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(255,255,255,0.1) !important;
-}
-
-:deep(.el-table td.el-table__cell) {
-  background: transparent !important;
-  color: rgba(255,255,255,0.8) !important;
-  border-color: rgba(255,255,255,0.08) !important;
-}
-
-:deep(.el-table .el-table__row) {
-  background: transparent !important;
-}
-
-:deep(.el-table--striped .el-table__row:nth-child(even)) {
-  background: rgba(255,255,255,0.02) !important;
+.maintenance-chips {
+  margin-bottom: 0;
 }
 </style>

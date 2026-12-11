@@ -4,13 +4,208 @@
   box-sizing: border-box;
 }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
+  min-width: 0;
+  min-height: 100vh;
+  color: var(--color-ink);
+  background: var(--color-bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(20, 20, 20, 0.85);
+  color: var(--color-paper);
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.container {
   width: 100%;
-  height: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.text-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.text-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(1);
+  transform-origin: left;
+  transition: transform 400ms var(--ease);
+}
+
+.text-link:hover::after {
+  transform: scaleX(0.4);
+}
+
+/* Scroll reveal: opacity + 14px lift, stagger via --reveal-delay */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Element Plus: editorial button treatment */
+.el-button {
+  border-radius: 0;
+  font-weight: 500;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--color-ink);
+  --el-button-border-color: var(--color-ink);
+  --el-button-text-color: var(--color-paper);
+  --el-button-hover-bg-color: #000000;
+  --el-button-hover-border-color: #000000;
+  --el-button-hover-text-color: var(--color-paper);
+}
+
+.el-button.is-plain {
+  --el-button-bg-color: transparent;
+  --el-button-border-color: var(--color-line);
+  --el-button-text-color: var(--color-ink);
+  --el-button-hover-bg-color: var(--color-ink);
+  --el-button-hover-border-color: var(--color-ink);
+  --el-button-hover-text-color: var(--color-paper);
+}
+
+.el-button.is-text {
+  color: var(--color-ink);
+}
+
+.el-popper.is-light {
+  border: 1px solid var(--color-line);
+  border-radius: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.el-dropdown-menu {
+  border-radius: 0;
+  background: var(--color-paper);
+  border-color: var(--color-line);
+}
+
+.el-dropdown-menu__item {
+  color: var(--color-ink-soft);
+}
+
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-dropdown-menu__item:not(.is-disabled):focus {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.el-input__wrapper,
+.el-textarea__inner {
+  border-radius: 0;
+  background-color: var(--color-paper);
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--color-ink) inset;
+}
+
+.el-message-box {
+  border-radius: 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --gutter: 20px;
+    --page-padding: var(--gutter);
+    --header-height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

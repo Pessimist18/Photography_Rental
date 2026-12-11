@@ -1,33 +1,35 @@
 <template>
-  <div v-loading="loading" class="page-container">
+  <div v-loading="loading" class="admin-page">
     <el-row :gutter="20" v-if="!loading">
-      <el-col :span="16">
-        <el-card class="dark-card">
-          <template #header><span class="card-title">近7天租金收入趋势</span></template>
+      <el-col :xs="24" :md="16">
+        <el-card class="chart-card" shadow="never">
+          <template #header>
+            <span class="card-title">近7天创建且已完成订单的租金及服务费（扣优惠，不含押金）</span>
+          </template>
           <div v-if="revenueRaw.length > 0" ref="revenueChartRef" style="height:300px"></div>
-          <el-empty v-else description="暂无收入数据" :image-size="80" />
+          <el-empty v-else description="暂无已完成订单数据" :image-size="80" />
         </el-card>
       </el-col>
-      <el-col :span="8">
-        <el-card class="dark-card">
+      <el-col :xs="24" :md="8">
+        <el-card class="chart-card" shadow="never">
           <template #header><span class="card-title">订单状态分布</span></template>
           <div v-if="statusRaw.length > 0" ref="statusChartRef" style="height:300px"></div>
           <el-empty v-else description="暂无订单数据" :image-size="80" />
         </el-card>
       </el-col>
     </el-row>
-    <el-row :gutter="20" style="margin-top:20px" v-if="!loading">
-      <el-col :span="12">
-        <el-card class="dark-card">
+    <el-row :gutter="20" class="second-row" v-if="!loading">
+      <el-col :xs="24" :md="12">
+        <el-card class="chart-card" shadow="never">
           <template #header><span class="card-title">器材租赁统计</span></template>
           <div v-if="hotRaw.length > 0" ref="equipmentChartRef" style="height:260px"></div>
           <el-empty v-else description="暂无租赁记录" :image-size="80" />
         </el-card>
       </el-col>
-      <el-col :span="12">
-        <el-card class="dark-card">
+      <el-col :xs="24" :md="12">
+        <el-card class="chart-card" shadow="never">
           <template #header><span class="card-title">热门器材 Top5</span></template>
-          <el-table v-if="hotRaw.length > 0" :data="hotList" size="small" class="dark-table">
+          <el-table v-if="hotRaw.length > 0" :data="hotList" size="small" class="admin-table">
             <el-table-column type="index" label="排名" width="50" align="center" />
             <el-table-column prop="equipment_name" label="器材名称" />
             <el-table-column prop="total_rent" label="次数" width="80" align="center" />
@@ -58,8 +60,8 @@ let revenueChart = null
 let statusChart = null
 let equipmentChart = null
 
-const textColor = 'rgba(255,255,255,0.7)'
-const splitLineColor = 'rgba(255,255,255,0.08)'
+const textColor = '#777168'
+const splitLineColor = '#ded8ce'
 
 function initCharts() {
   if (revenueChartRef.value) revenueChart = echarts.init(revenueChartRef.value)
@@ -69,12 +71,12 @@ function initCharts() {
 
 function renderCharts(trend, status, hot) {
   const sn = {PENDING:'待审核',PAID:'已支付',RENTING:'租赁中',COMPLETED:'已完成',CANCELLED:'已取消',OVERDUE:'已逾期'}
-  const sc = {PENDING:'#909399',PAID:'#409eff',RENTING:'#e6a23c',COMPLETED:'#67c23a',CANCELLED:'#f56c6c',OVERDUE:'#f97316'}
+  const sc = {PENDING:'#a4691c',PAID:'#6d5a48',RENTING:'#4d6472',COMPLETED:'#387651',CANCELLED:'#b23a35',OVERDUE:'#96552f'}
 
   const tooltipBase = {
-    backgroundColor: 'rgba(15,23,42,0.92)',
-    borderColor: 'rgba(255,255,255,0.1)',
-    textStyle: { color: '#fff', fontSize: 13 },
+    backgroundColor: '#ffffff',
+    borderColor: '#ded8ce',
+    textStyle: { color: '#292824', fontSize: 13 },
     padding: [8, 12]
   }
 
@@ -86,7 +88,7 @@ function renderCharts(trend, status, hot) {
       xAxis: {
         type: 'category',
         data: trend.map(x => x.date),
-        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.15)' } },
+        axisLine: { lineStyle: { color: splitLineColor } },
         axisLabel: { color: textColor },
         splitLine: { show: false }
       },
@@ -99,9 +101,9 @@ function renderCharts(trend, status, hot) {
       series: [{
         type: 'line',
         smooth: true,
-        areaStyle: { color: 'rgba(59,130,246,0.15)' },
-        lineStyle: { color: '#3b82f6' },
-        itemStyle: { color: '#3b82f6' },
+        areaStyle: { color: 'rgba(109, 90, 72, 0.12)' },
+        lineStyle: { color: '#6d5a48' },
+        itemStyle: { color: '#6d5a48' },
         data: trend.map(x => Number(x.revenue) || 0)
       }]
     }, true)
@@ -120,7 +122,7 @@ function renderCharts(trend, status, hot) {
         data: status.map(x => ({
           name: sn[x.status] || x.status,
           value: Number(x.count) || 0,
-          itemStyle: { color: sc[x.status] || '#409eff' }
+          itemStyle: { color: sc[x.status] || '#a58d78' }
         }))
       }]
     }, true)
@@ -133,7 +135,7 @@ function renderCharts(trend, status, hot) {
       xAxis: {
         type: 'category',
         data: hot.map(x => x.equipment_name),
-        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.15)' } },
+        axisLine: { lineStyle: { color: splitLineColor } },
         axisLabel: { color: textColor, rotate: 0, fontSize: 11 }
       },
       yAxis: {
@@ -145,7 +147,7 @@ function renderCharts(trend, status, hot) {
       series: [{
         type: 'bar',
         barWidth: '40%',
-        itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: '#a58d78', borderRadius: [4, 4, 0, 0] },
         data: hot.map(x => Number(x.total_rent) || 0)
       }]
     }, true)
@@ -182,97 +184,28 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.page-container {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
+.chart-card {
+  background: var(--color-surface) !important;
+  border: var(--border-width) solid var(--color-border) !important;
+  border-radius: var(--radius-md);
 }
 
-.dark-card {
-  background: rgba(255,255,255,0.05) !important;
-  border: 1px solid rgba(255,255,255,0.08) !important;
-  border-radius: 12px;
+.second-row {
+  margin-top: var(--space-5);
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: #fff !important;
+  color: var(--color-text);
 }
 
 :deep(.el-card__header) {
-  border-bottom: 1px solid rgba(255,255,255,0.08) !important;
-  padding: 16px 20px;
-  background: transparent !important;
+  border-bottom: var(--border-width) solid var(--color-border);
+  padding: var(--space-4) var(--space-5);
 }
 
 :deep(.el-card__body) {
-  padding: 16px 20px;
-}
-
-/* ── 热门器材 Top5 表格 ── */
-.dark-table {
-  width: 100%;
-}
-
-.dark-table :deep(.el-table) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid rgba(255,255,255,0.08) !important;
-  border-radius: 8px;
-  overflow: hidden;
-  --el-table-border-color: rgba(255,255,255,0.06) !important;
-  --el-table-header-bg-color: rgba(15, 23, 42, 0.95) !important;
-  --el-table-bg-color: rgba(15, 23, 42, 0.95) !important;
-  --el-table-tr-bg-color: rgba(15, 23, 42, 0.95) !important;
-  --el-table-expanded-cell-bg-color: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__header-wrapper) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__header-wrapper table) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__header-wrapper th.el-table__cell) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  color: rgba(255, 255, 255, 0.9) !important;
-  border-color: rgba(255, 255, 255, 0.06) !important;
-  font-weight: 600;
-}
-
-.dark-table :deep(.el-table__body-wrapper) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__body-wrapper table) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__body-wrapper .el-table__row) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__body-wrapper td.el-table__cell) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  color: rgba(255, 255, 255, 0.8) !important;
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.dark-table :deep(.el-table__body-wrapper .cell) {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-
-.dark-table :deep(.el-table--striped .el-table__body-wrapper .el-table__row:nth-child(even)) {
-  background: rgba(255, 255, 255, 0.04) !important;
-}
-
-.dark-table :deep(.el-table__fixed-right-patch) {
-  background: rgba(15, 23, 42, 0.95) !important;
-}
-
-.dark-table :deep(.el-table__inner-wrapper) {
-  background: rgba(15, 23, 42, 0.95) !important;
+  padding: var(--space-4) var(--space-5);
 }
 </style>

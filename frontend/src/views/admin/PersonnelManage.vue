@@ -26,12 +26,12 @@
     </div>
 
     <div v-loading="loading" class="table-wrapper">
-      <el-table :data="list" border>
+      <el-table :data="list" border class="admin-table">
         <el-table-column :label="`${config.label}信息`" min-width="220">
           <template #default="{ row }">
             <div class="person-cell">
               <div class="avatar-thumb">
-                <el-image v-if="row.avatar" :src="row.avatar" fit="cover">
+                <el-image v-if="row.avatar" :src="row.avatar" :alt="`${config.label} ${row.name}`" fit="cover">
                   <template #error>
                     <el-icon><component :is="config.icon" /></el-icon>
                   </template>
@@ -158,6 +158,7 @@ import { useRoute } from 'vue-router'
 import { Delete, Edit, Plus, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPersonnelConfig } from '@/utils/personnel'
+import { getResponseMessage, shouldShowError } from '@/api/requestError'
 
 const route = useRoute()
 const config = computed(() => getPersonnelConfig(route.meta.resourceType))
@@ -273,7 +274,9 @@ async function handleSave() {
     dialogVisible.value = false
     loadData()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '保存失败，请重试')
+    if (shouldShowError(error)) {
+      ElMessage.error(getResponseMessage(error, '保存失败，请重试'))
+    }
   } finally {
     saving.value = false
   }
@@ -294,7 +297,9 @@ async function handleDelete(row) {
     loadData()
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(error.response?.data?.message || '删除失败')
+    if (shouldShowError(error)) {
+      ElMessage.error(getResponseMessage(error, '删除失败'))
+    }
   }
 }
 
@@ -309,7 +314,7 @@ onMounted(loadData)
 
 <style scoped>
 .page-container {
-  padding: 26px 28px 56px;
+  padding: var(--page-padding);
   max-width: 1450px;
   margin: 0 auto;
 }
@@ -318,29 +323,30 @@ onMounted(loadData)
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 22px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
 }
 
 .eyebrow {
-  margin: 0 0 6px;
-  color: #60a5fa;
-  font-size: 12px;
+  margin: 0 0 var(--space-1);
+  color: var(--color-primary);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .toolbar-title h1 {
   margin: 0;
-  color: #fff;
-  font-size: 26px;
-  font-weight: 700;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .search-input {
@@ -349,15 +355,15 @@ onMounted(loadData)
 
 .table-wrapper {
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .person-cell {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -369,15 +375,20 @@ onMounted(loadData)
   height: 44px;
   flex: 0 0 44px;
   overflow: hidden;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.62);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
   font-size: 20px;
 }
 
 .avatar-thumb :deep(.el-image) {
   width: 100%;
   height: 100%;
+}
+
+.avatar-thumb :deep(.el-image img) {
+  object-fit: cover;
+  filter: saturate(0.62) contrast(0.95);
 }
 
 .person-text {
@@ -390,89 +401,34 @@ onMounted(loadData)
 }
 
 .person-text strong {
-  color: #fff;
-  font-size: 14px;
+  color: var(--color-text);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .person-text span {
   max-width: 240px;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.42);
-  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .pagination {
   justify-content: flex-end;
-  margin-top: 18px;
+  margin-top: var(--space-5);
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .full-width {
   width: 100%;
-}
-
-:deep(.el-table) {
-  background: transparent !important;
-  --el-table-border-color: rgba(255, 255, 255, 0.08);
-  --el-table-header-bg-color: rgba(255, 255, 255, 0.05);
-  --el-table-tr-bg-color: transparent;
-  --el-table-row-hover-bg-color: rgba(59, 130, 246, 0.1);
-}
-
-:deep(.el-table th.el-table__cell) {
-  background: rgba(15, 23, 42, 0.6) !important;
-  color: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-:deep(.el-table td.el-table__cell) {
-  background: transparent !important;
-  color: rgba(255, 255, 255, 0.78) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-:deep(.el-table .el-table__row) {
-  background: transparent !important;
-}
-
-:deep(.el-table .el-table__body tr:hover > td.el-table__cell) {
-  background: rgba(59, 130, 246, 0.1) !important;
-}
-
-:deep(.el-table__inner-wrapper::before),
-:deep(.el-table__border-left-patch) {
-  display: none;
-}
-
-:deep(.el-dialog) {
-  background: #111c31 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-:deep(.el-dialog__title),
-:deep(.el-form-item__label) {
-  color: rgba(255, 255, 255, 0.82) !important;
-}
-
-:deep(.el-input__wrapper),
-:deep(.el-textarea__inner),
-:deep(.el-input-number) {
-  background: rgba(255, 255, 255, 0.055) !important;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset !important;
-}
-
-:deep(.el-input__inner),
-:deep(.el-textarea__inner) {
-  color: rgba(255, 255, 255, 0.9) !important;
 }
 
 @media (max-width: 900px) {
@@ -491,10 +447,6 @@ onMounted(loadData)
 }
 
 @media (max-width: 640px) {
-  .page-container {
-    padding: 22px 16px 48px;
-  }
-
   .toolbar-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -508,6 +460,10 @@ onMounted(loadData)
   .form-grid {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+
+  .pagination {
+    justify-content: center;
   }
 }
 </style>

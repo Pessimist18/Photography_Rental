@@ -12,7 +12,7 @@ export const getCategoryList = () => request.get('/categories/list')
 
 // ============ 器材接口 ============
 export const getEquipmentList = params => request.get('/equipment/list', { params })
-export const getEquipmentDetail = id => request.get(`/equipment/${id}`)
+export const getEquipmentDetail = (id, params) => request.get(`/equipment/${id}`, { params })
 
 // ============ 人员服务接口 ============
 export const getPhotographerList = params => request.get('/photographers/list', { params })
@@ -25,11 +25,19 @@ export const createOrder = data => request.post('/orders/create', data)
 export const cancelOrder = id => request.put(`/orders/cancel/${id}`)
 export const completeOrder = id => request.put(`/orders/complete/${id}`)
 export const getMyOrders = params => request.get('/orders/my', { params })
+export const getOrderDetail = id => request.get(`/orders/${id}`)
 
 // ============ 后台接口 ============
 export const getDashboard = () => request.get('/admin/dashboard')
 export const getAdminEquipmentList = params => request.get('/admin/equipment/list', { params })
+export const createEquipment = data => request.post('/admin/equipment', data)
+export const updateEquipment = (id, data) => request.put(`/admin/equipment/${id}`, data)
+export const adjustEquipmentStock = (id, stock) => request.put(`/admin/equipment/${id}/stock`, { stock })
 export const updateEquipmentStatus = (id, status) => request.put(`/admin/equipment/status/${id}`, null, { params: { status } })
+export const getAdminCategoryList = () => request.get('/admin/categories/list')
+export const createCategory = data => request.post('/admin/categories', data)
+export const updateCategory = (id, data) => request.put(`/admin/categories/${id}`, data)
+export const deleteCategory = id => request.delete(`/admin/categories/${id}`)
 export const getAdminPhotographerList = params => request.get('/admin/photographers/list', { params })
 export const createPhotographer = data => request.post('/admin/photographers', data)
 export const updatePhotographer = (id, data) => request.put(`/admin/photographers/${id}`, data)
@@ -42,6 +50,7 @@ export const getAdminOrderList = params => request.get('/admin/orders/list', { p
 export const getAdminUserList = params => request.get('/admin/users/list', { params })
 export const approveOrder = id => request.put(`/admin/orders/approve/${id}`)
 export const rejectOrder = id => request.put(`/admin/orders/reject/${id}`)
+export const getAdminOrderDetail = id => request.get(`/admin/orders/${id}`)
 
 // ============ 图表接口 ============
 export const getCharts = () => request.get('/admin/charts')

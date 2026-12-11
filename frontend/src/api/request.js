@@ -1,6 +1,11 @@
 ﻿import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '../router'
+import {
+  getResponseMessage,
+  isAuthRequest,
+  markErrorHandled
+} from './requestError'
 
 const request = axios.create({
   baseURL: '/api',
@@ -25,28 +30,36 @@ request.interceptors.response.use(
     if (res.code === 200 || res.success === true) {
       return res
     }
-    ElMessage.error(res.message || '请求失败')
-    return Promise.reject(new Error(res.message || '请求失败'))
+    const message = res.message || '请求失败'
+    const error = markErrorHandled(new Error(message), message)
+    ElMessage.error(message)
+    return Promise.reject(error)
   },
   error => {
-    if (error.response?.status === 401) {
-      // 如果本地有 token 但服务端认为无效，清除 token 并跳转
-      if (localStorage.getItem('token')) {
+    const status = error.response?.status
+    const authRequest = isAuthRequest(error)
+    let message = getResponseMessage(error)
+
+    if (status === 401) {
+      // 只有受保护请求的 401 才清理登录态并跳转，登录失败不会触发循环跳转
+      if (localStorage.getItem('token') && !authRequest) {
         localStorage.removeItem('token')
         localStorage.removeItem('userId')
         localStorage.removeItem('role')
         localStorage.removeItem('username')
         localStorage.removeItem('realName')
-        router.push('/login')
-        ElMessage.error('登录已过期，请重新登录')
+        window.dispatchEvent(new CustomEvent('auth-expired'))
+        message = error.response?.data?.message || '登录已过期，请重新登录'
+        if (router.currentRoute.value.path !== '/login') {
+          router.push('/login').catch(() => {})
+        }
       }
-      // 没有 token 的情况下，不做处理（前端已在操作前检查）
-    } else if (error.response?.status === 403) {
-      ElMessage.error('没有权限访问')
-    } else {
-      ElMessage.error(error.message || '网络错误')
+    } else if (!status) {
+      message = '网络错误，请稍后重试'
     }
-    return Promise.reject(error)
+
+    ElMessage.error(message)
+    return Promise.reject(markErrorHandled(error, message))
   }
 )
 

@@ -1,411 +1,866 @@
 <template>
-  <!-- ===== Hero 大图区域 ===== -->
-  <section class="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-content">
-      <h1 class="hero-title">Capture Every Detail</h1>
-      <p class="hero-subtitle">用专业摄影器材，记录每一个精彩瞬间</p>
-      <div class="hero-actions">
-        <el-button type="primary" size="large" class="hero-btn" @click="$router.push('/equipment')">
-          浏览器材
-        </el-button>
-        <el-button size="large" class="hero-btn-secondary" @click="$router.push('/equipment')">
-          了解更多
-        </el-button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 分类入口 ===== -->
-  <section class="categories">
-    <div class="content-wrap">
-      <div class="section-title">热门器材分类</div>
-      <div class="category-grid">
-        <div
-          v-for="cat in categories"
-          :key="cat.id"
-          class="category-card"
-          @click="$router.push(`/equipment?categoryId=${cat.id}`)"
-        >
-          <div class="cat-icon">{{ cat.icon }}</div>
-          <div class="cat-name">{{ cat.name }}</div>
+  <div class="home">
+    <section class="hero">
+      <img
+        class="hero-media"
+        :src="images.homeHero.src"
+        :srcset="images.homeHero.srcset"
+        :sizes="images.homeHero.sizes"
+        :width="images.homeHero.width"
+        :height="images.homeHero.height"
+        alt="黄昏雪季海岸线与灯火小镇的宽幅风景"
+        fetchpriority="high"
+        decoding="async"
+      />
+      <div class="hero-veil" aria-hidden="true"></div>
+      <div class="container hero-inner" v-reveal>
+        <p class="eyebrow">器材 · 摄影师 · 化妆师</p>
+        <h1 class="hero-title">让每一次拍摄，都从容而体面</h1>
+        <p class="hero-note">严选摄影器材与专业影像服务，在安静的秩序里完成每一次创作。</p>
+        <div class="hero-actions">
+          <router-link to="/photographers" class="text-link">预约咨询</router-link>
+          <a href="#services" class="text-link">了解服务</a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ===== 人员服务入口 ===== -->
-  <section class="services">
-    <div class="content-wrap">
-      <div class="section-title">专业服务预约</div>
-      <div class="service-grid">
-        <div class="service-card" @click="$router.push('/photographers')">
-          <div class="service-icon">
-            <el-icon><Camera /></el-icon>
-          </div>
-          <div class="service-copy">
-            <h3>摄影师预约</h3>
-            <p>按档期选择摄影师完成拍摄预约</p>
-          </div>
-          <el-button type="primary">查看摄影师</el-button>
+    <section class="works" aria-label="作品选辑">
+      <div class="container">
+        <div class="works-head" v-reveal>
+          <p class="eyebrow">Selected Works</p>
+          <h2 class="section-title">安静的影棚，克制的影像</h2>
         </div>
-        <div class="service-card" @click="$router.push('/makeup-artists')">
-          <div class="service-icon">
-            <el-icon><MagicStick /></el-icon>
-          </div>
-          <div class="service-copy">
-            <h3>化妆师预约</h3>
-            <p>按档期选择化妆师完成造型预约</p>
-          </div>
-          <el-button type="primary">查看化妆师</el-button>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- ===== 热门器材 ===== -->
-  <section class="hot-equipment">
-    <div class="content-wrap">
-      <div class="section-title">热门器材</div>
-      <div class="equip-grid">
-        <div
-          v-for="item in hotList"
-          :key="item.id"
-          class="equip-card"
-          @click="$router.push(`/equipment/${item.id}`)"
-        >
-          <div class="equip-img">
-            <el-image
-              :src="getImageUrl(item.images)"
-              fit="cover"
-              style="width:100%;height:160px;border-radius:8px 8px 0 0"
+        <div class="work-grid">
+          <div class="work-col">
+            <figure
+              v-for="(work, index) in works.slice(0, 2)"
+              :key="work.title"
+              class="work-item"
+              v-reveal="{ delay: index * 60 }"
             >
-              <template #error>
-                <div class="img-placeholder">📷</div>
-              </template>
-            </el-image>
+              <div class="work-media">
+                <img
+                  :src="work.src"
+                  :srcset="work.srcset"
+                  :sizes="work.sizes"
+                  :width="work.width"
+                  :height="work.height"
+                  :alt="work.alt"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                <p class="work-title">{{ work.title }}</p>
+                <p class="work-tag">{{ work.tag }}</p>
+              </figcaption>
+            </figure>
           </div>
-          <div class="equip-info">
-            <div class="equip-name">{{ item.name }}</div>
-            <div class="equip-desc">{{ item.brand }} · {{ item.model }}</div>
-            <div class="equip-price">¥{{ item.dailyPrice }}<span>/天</span></div>
+
+          <div class="work-col center">
+            <figure class="work-item" v-reveal="{ delay: 60 }">
+              <div class="work-media">
+                <img
+                  :src="works[2].src"
+                  :srcset="works[2].srcset"
+                  :sizes="works[2].sizes"
+                  :width="works[2].width"
+                  :height="works[2].height"
+                  :alt="works[2].alt"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                <p class="work-title">{{ works[2].title }}</p>
+                <p class="work-tag">{{ works[2].tag }}</p>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="work-col">
+            <figure
+              v-for="(work, index) in works.slice(3)"
+              :key="work.title"
+              class="work-item"
+              v-reveal="{ delay: index * 60 }"
+            >
+              <div class="work-media">
+                <img
+                  :src="work.src"
+                  :srcset="work.srcset"
+                  :sizes="work.sizes"
+                  :width="work.width"
+                  :height="work.height"
+                  :alt="work.alt"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                <p class="work-title">{{ work.title }}</p>
+                <p class="work-tag">{{ work.tag }}</p>
+              </figcaption>
+            </figure>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="philosophy" aria-label="品牌理念">
+      <div class="container philosophy-grid">
+        <div class="philosophy-copy" v-reveal>
+          <p class="eyebrow">Our Philosophy</p>
+          <h2 class="section-title">安静的专业</h2>
+          <p class="philosophy-text">
+            我们相信，好的影像来自安静的现场。严选的器材、克制的审美与可靠的服务，
+            让拍摄者只需专注于画面本身。
+          </p>
+          <p class="philosophy-text">
+            从机身镜头到摄影师与化妆师，每一个环节都以专业为底线，以体面为尺度。
+            不喧哗，自有声。
+          </p>
+        </div>
+        <figure class="philosophy-media" v-reveal="{ delay: 60 }">
+          <div class="arch-media">
+            <img
+              :src="portrait.src"
+              :srcset="portrait.srcset"
+              :sizes="portrait.sizes"
+              :width="portrait.width"
+              :height="portrait.height"
+              :alt="portrait.alt"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="services" class="services" aria-label="服务入口">
+      <div class="container">
+        <div class="services-head" v-reveal>
+          <p class="eyebrow">Services</p>
+          <h2 class="section-title">三种方式，开始一次拍摄</h2>
+        </div>
+        <div class="service-list">
+          <router-link
+            v-for="(service, index) in services"
+            :key="service.title"
+            :to="service.to"
+            class="service-row"
+            v-reveal="{ delay: index * 60 }"
+          >
+            <span class="service-index numeric">{{ service.index }}</span>
+            <img
+              class="service-media"
+              :src="service.image.src"
+              :srcset="service.image.srcset"
+              :sizes="service.image.sizes"
+              :width="service.image.width"
+              :height="service.image.height"
+              :alt="service.imageAlt"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="service-body">
+              <span class="service-name">{{ service.title }}</span>
+              <span class="service-desc">{{ service.description }}</span>
+            </span>
+            <span class="service-arrow" aria-hidden="true">→</span>
+          </router-link>
+        </div>
+      </div>
+    </section>
+
+    <section class="featured" aria-label="精选器材">
+      <div class="container">
+        <div class="featured-head" v-reveal>
+          <div>
+            <p class="eyebrow">Featured Equipment</p>
+            <h2 class="section-title">精选器材</h2>
+          </div>
+          <router-link to="/equipment" class="text-link">查看器材</router-link>
+        </div>
+
+        <AsyncSection
+          :loading="loading"
+          :error="error"
+          :empty="!loading && !error && featured.length === 0"
+          loading-label="正在精选器材"
+          empty-label="暂无精选器材"
+          @retry="loadFeatured"
+        >
+          <div class="featured-grid">
+            <router-link
+              v-for="(item, index) in featured"
+              :key="item.id"
+              :to="`/equipment/${item.id}`"
+              class="featured-card"
+              v-reveal="{ delay: index * 60 }"
+            >
+              <div class="featured-media">
+                <ResourceImage
+                  :images="item.images"
+                  :alt="[item.name, item.categoryName].filter(Boolean).join(' · ')"
+                  variant="equipment"
+                  :resource="item"
+                  ratio="4 / 5"
+                  fit="contain"
+                />
+              </div>
+              <div class="featured-info">
+                <h3 class="featured-name">{{ item.name }}</h3>
+                <p class="featured-category">{{ item.brand }}<template v-if="item.model"> · {{ item.model }}</template></p>
+                <p class="featured-meta">
+                  <PriceDisplay :value="item.dailyPrice" unit="/天" size="md" />
+                  <span class="featured-status">{{ statusText(item.status) }}</span>
+                </p>
+                <span class="featured-link">查看详情</span>
+              </div>
+            </router-link>
+          </div>
+        </AsyncSection>
+      </div>
+    </section>
+
+    <section class="process" aria-label="服务流程">
+      <div class="container">
+        <div class="process-grid">
+          <div
+            v-for="(step, index) in steps"
+            :key="step.title"
+            class="process-step"
+            v-reveal="{ delay: index * 60 }"
+          >
+            <span class="process-index numeric">{{ step.index }}</span>
+            <p class="process-title">{{ step.title }}</p>
+            <p class="process-desc">{{ step.description }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="quote" aria-label="品牌引言">
+      <div class="container quote-inner" v-reveal>
+        <blockquote class="quote-text">好的影像，来自安静的现场。</blockquote>
+        <cite class="quote-author">Spring 摄影团队</cite>
+      </div>
+    </section>
+
+    <section class="cta" aria-label="预约咨询">
+      <div class="container cta-inner" v-reveal>
+        <h2 class="cta-title">准备好下一次拍摄了吗？</h2>
+        <router-link to="/photographers" class="text-link">预约咨询</router-link>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { getEquipmentList, getCategoryList } from '@/api'
-import { Camera, MagicStick } from '@element-plus/icons-vue'
+import AsyncSection from '@/components/AsyncSection.vue'
+import ResourceImage from '@/components/ResourceImage.vue'
+import PriceDisplay from '@/components/PriceDisplay.vue'
+import { EDITORIAL_IMAGES } from '@/assets/images'
 
-const categories = ref([])
-const hotList = ref([])
+const images = EDITORIAL_IMAGES
 
-function getImageUrl(images) {
-  if (!images) return ''
+const FEATURED_EQUIPMENT_IDS = [7, 6, 5, 3]
+
+const loading = ref(false)
+const error = ref(null)
+const featured = ref([])
+
+const STATUS_TEXT = {
+  ON_SALE: '可租',
+  OFF_SALE: '暂停租售',
+  MAINTENANCE: '维修中'
+}
+
+const works = [
+  {
+    ...images.homeWorks[0],
+    alt: '白色背景中的定焦镜头特写',
+    title: '器材研究 · 白色影棚',
+    tag: 'Equipment'
+  },
+  {
+    ...images.homeWorks[1],
+    alt: '影棚灯具反光罩与灯泡的细节特写',
+    title: '灯光研究 · 反光罩',
+    tag: 'Still Life'
+  },
+  {
+    ...images.homeWorks[2],
+    alt: '黄昏光线中的人像摄影作品',
+    title: '人像拍摄 · 黄昏光线',
+    tag: 'Portrait'
+  },
+  {
+    ...images.homeWorks[3],
+    alt: '化妆师为模特上妆的黑白工作照',
+    title: '服务细节 · 后台妆面',
+    tag: 'Beauty'
+  },
+  {
+    ...images.homeWorks[4],
+    alt: '深灰影调中的时尚人像作品',
+    title: '时尚小品 · 影调人像',
+    tag: 'Editorial'
+  }
+]
+
+const portrait = {
+  ...images.homePortrait,
+  alt: '黑白人像，安静克制的摄影风格'
+}
+
+const services = [
+  {
+    index: '01',
+    title: '器材租赁',
+    description: '严选机身与镜头，按天计费，随取随用。',
+    to: '/equipment',
+    image: images.homeServices.equipment,
+    imageAlt: '影棚白色背景中的镜头特写'
+  },
+  {
+    index: '02',
+    title: '摄影师预约',
+    description: '按档期预约签约摄影师，风格匹配更从容。',
+    to: '/photographers',
+    image: images.homeServices.photographer,
+    imageAlt: '影调安静的人像摄影作品'
+  },
+  {
+    index: '03',
+    title: '化妆师预约',
+    description: '拍摄前的造型与妆面，交由专业的人完成。',
+    to: '/makeup-artists',
+    image: images.homeServices.makeup,
+    imageAlt: '化妆师为模特上妆的黑白工作照'
+  }
+]
+
+const steps = [
+  { index: '01', title: '需求沟通', description: '说明拍摄场景与期望。' },
+  { index: '02', title: '选择档期', description: '锁定器材与人员档期。' },
+  { index: '03', title: '现场交付', description: '按时交付，安静配合。' },
+  { index: '04', title: '归还结算', description: '清点归还，完成结算。' }
+]
+
+function statusText(status) {
+  return STATUS_TEXT[status] || '查看详情'
+}
+
+async function loadFeatured() {
+  loading.value = true
+  error.value = null
   try {
-    const urls = JSON.parse(images)
-    return Array.isArray(urls) && urls[0] ? urls[0] : ''
-  } catch {
-    return ''
+    const [equipmentResponse, categoryResponse] = await Promise.all([
+      getEquipmentList({}),
+      getCategoryList()
+    ])
+    const categoryList = categoryResponse?.data || []
+    const equipmentById = new Map((equipmentResponse?.data || []).map(item => [item.id, item]))
+    featured.value = FEATURED_EQUIPMENT_IDS
+      .map(id => equipmentById.get(id))
+      .filter(Boolean)
+      .map(item => ({
+        ...item,
+        categoryName: categoryList.find(category => category.id === item.categoryId)?.name || ''
+      }))
+  } catch (e) {
+    error.value = e
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(async () => {
-  try {
-    // 加载分类
-    const catRes = await getCategoryList()
-    if (catRes?.data) {
-      categories.value = catRes.data.map(c => ({
-        id: c.id,
-        name: c.name,
-        icon: c.name.includes('相机') ? '📸' : c.name.includes('镜头') ? '🔭' : c.name.includes('灯') ? '💡' : '🎥'
-      }))
-    }
-
-    // 加载器材
-    const eqRes = await getEquipmentList({})
-    const validData = eqRes.data
-
-    hotList.value = validData.slice(0, 8)
-  } catch (err) {
-    console.error('首页数据加载失败', err)
-  }
-})
-
+loadFeatured()
 </script>
 
 <style scoped>
-/* ===== Hero ===== */
+.home {
+  min-width: 0;
+}
+
 .hero {
   position: relative;
-  height: 520px;
+  min-height: min(84vh, 780px);
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  padding-block: clamp(88px, 11vw, 148px);
   overflow: hidden;
 }
 
-.hero-bg {
+.hero-media {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
   z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 42%;
+  filter: saturate(0.95) contrast(0.98) brightness(1.02);
 }
 
-.hero-content {
-  position: relative;
+.hero-veil {
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  background: linear-gradient(90deg, rgba(242, 240, 234, 0.96) 0%, rgba(242, 240, 234, 0.84) 42%, rgba(242, 240, 234, 0.46) 100%);
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .hero-title {
-  font-size: 52px;
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 16px;
-  letter-spacing: -1px;
-  text-shadow: 0 2px 20px rgba(0,0,0,0.4);
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-3xl);
+  font-weight: 400;
+  line-height: var(--leading-none);
+  letter-spacing: 0.01em;
+  max-width: 18em;
 }
 
-.hero-subtitle {
-  font-size: 18px;
-  color: rgba(255,255,255,0.7);
-  margin-bottom: 36px;
+.hero-note {
+  max-width: 40em;
+  margin-top: var(--space-5);
+  color: var(--color-ink-soft);
+  font-size: 15px;
+  line-height: 1.9;
 }
 
 .hero-actions {
   display: flex;
-  gap: 16px;
-  justify-content: center;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }
 
-:deep(.hero-btn) {
-  background: #3b82f6 !important;
-  border-color: #3b82f6 !important;
-  font-size: 16px;
-  padding: 12px 32px;
-  border-radius: 8px;
-}
-:deep(.hero-btn:hover) {
-  background: #2563eb !important;
-  border-color: #2563eb !important;
+.works {
+  padding-block: var(--section-gap);
 }
 
-:deep(.hero-btn-secondary) {
-  background: transparent !important;
-  border: 1px solid rgba(255,255,255,0.3) !important;
-  color: #fff !important;
-}
-
-/* ===== 通用 ===== */
-.content-wrap {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 20px;
+.works-head {
+  margin-bottom: var(--space-12);
 }
 
 .section-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 32px;
+  margin: var(--space-3) 0 0;
+  font-size: clamp(24px, 3.2vw, 36px);
+  font-weight: 400;
+  line-height: var(--leading-tight);
 }
 
-/* ===== 分类 ===== */
-.categories {
-  padding: 60px 0 40px;
-  background: #0f172a;
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: start;
 }
 
-.category-grid {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.category-card {
-  width: 140px;
-  height: 140px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
+.work-col {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-
-.category-card:hover {
-  background: rgba(59,130,246,0.15);
-  border-color: #3b82f6;
-  transform: translateY(-4px);
-}
-
-.cat-icon {
-  font-size: 40px;
-  margin-bottom: 10px;
-}
-
-.cat-name {
-  color: rgba(255,255,255,0.85);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* ===== 热门器材 ===== */
-.services {
-  padding: 10px 0 20px;
-  background: #0f172a;
-}
-
-.service-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-}
-
-.service-card {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-
-.service-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(59, 130, 246, 0.65);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.38);
-}
-
-.service-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
-  border-radius: 10px;
-  background: rgba(59, 130, 246, 0.16);
-  color: #93c5fd;
-  font-size: 26px;
-}
-
-.service-copy {
-  flex: 1;
+  gap: var(--space-10);
   min-width: 0;
 }
 
-.service-copy h3 {
-  margin: 0 0 6px;
-  color: #fff;
-  font-size: 19px;
+.work-col.center {
+  margin-top: clamp(48px, 8vw, 120px);
 }
 
-.service-copy p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 13px;
-  line-height: 1.6;
+.work-item {
+  min-width: 0;
 }
 
-.hot-equipment {
-  padding: 40px 0 80px;
-  background: #0f172a;
-}
-
-.equip-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 24px;
-}
-
-.equip-card {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
+.work-media {
   overflow: hidden;
-  cursor: pointer;
-  transition: all 0.25s;
-  height: 260px;
+  background: var(--color-surface-deep);
+}
+
+.work-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  filter: grayscale(0.85);
+  transition: transform 700ms var(--ease);
+}
+
+.work-col.center .work-media img {
+  aspect-ratio: 3 / 4;
+}
+
+.work-item:hover .work-media img {
+  transform: scale(1.02);
+}
+
+.work-item figcaption {
+  padding-top: var(--space-4);
+  text-align: center;
+}
+
+.work-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--color-ink);
+}
+
+.work-tag {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 10px;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.philosophy {
+  padding-block: var(--section-gap);
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-line);
+}
+
+.philosophy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: center;
+}
+
+.philosophy-copy {
+  max-width: 560px;
+}
+
+.philosophy-text {
+  margin-top: var(--space-5);
+  color: var(--color-ink-soft);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.arch-media {
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+  background: var(--color-surface-deep);
+}
+
+.arch-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  filter: grayscale(1);
+}
+
+.services {
+  padding-block: var(--section-gap);
+}
+
+.services-head {
+  margin-bottom: var(--space-8);
+}
+
+.service-list {
+  border-top: 1px solid var(--color-line);
+}
+
+.service-row {
+  display: grid;
+  grid-template-columns: 44px 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 3vw, 32px);
+  min-height: 124px;
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: transform 500ms var(--ease);
+}
+
+.service-row:hover {
+  transform: translateX(8px);
+}
+
+.service-index {
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.service-media {
+  width: 92px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  filter: grayscale(0.82);
+}
+
+.service-body {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.equip-card:hover {
-  transform: translateY(-4px);
-  border-color: #3b82f6;
-  box-shadow: 0 8px 30px rgba(59,130,246,0.15);
-}
-
-.img-placeholder {
-  width: 100%;
-  height: 160px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255,255,255,0.05);
-  font-size: 40px;
-  border-radius: 8px 8px 0 0;
-  flex-shrink: 0;
-}
-
-.equip-info {
-  padding: 16px;
-  flex: 1;
-}
-
-.equip-name {
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.equip-desc {
-  color: rgba(255,255,255,0.45);
-  font-size: 12px;
-  margin-bottom: 10px;
-}
-
-.equip-price {
-  color: #f59e0b;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.equip-price span {
-  font-size: 12px;
-  color: rgba(255,255,255,0.45);
+.service-name {
+  font-size: 22px;
   font-weight: 400;
 }
 
-@media (max-width: 760px) {
-  .service-grid {
+.service-desc {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.service-arrow {
+  color: var(--color-ink);
+  font-size: 18px;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+}
+
+.service-row:hover .service-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.featured {
+  padding-block: var(--section-gap);
+  background: var(--color-paper);
+  border-block: 1px solid var(--color-line);
+}
+
+.featured-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-10);
+}
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: var(--space-10);
+}
+
+.featured-card {
+  min-width: 0;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.featured-media {
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.featured-info {
+  padding-top: var(--space-4);
+}
+
+.featured-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.featured-category {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.featured-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.featured-meta :deep(.price-display) {
+  font-weight: 500;
+}
+
+.featured-status {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.featured-link {
+  display: inline-block;
+  margin-top: var(--space-3);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--color-ink);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.process {
+  padding-block: var(--section-gap);
+}
+
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.process-step {
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-5);
+}
+
+.process-index {
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.process-title {
+  margin: var(--space-3) 0 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.process-desc {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.quote {
+  padding-block: var(--section-gap);
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-line);
+}
+
+.quote-inner {
+  text-align: center;
+}
+
+.quote-text {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4.4vw, 48px);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.quote-author {
+  display: block;
+  margin-top: var(--space-5);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-style: normal;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.cta {
+  padding-block: var(--section-gap);
+}
+
+.cta-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  text-align: center;
+}
+
+.cta-title {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
+
+@media (max-width: 1023px) {
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-col.center {
+    margin-top: 0;
+    order: -1;
+  }
+
+  .featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .process-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .work-grid {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-8);
+  }
+
+  .work-col {
+    gap: var(--space-8);
+  }
+
+  .philosophy-grid {
     grid-template-columns: 1fr;
   }
 
-  .service-card {
-    align-items: flex-start;
-    flex-wrap: wrap;
+  .philosophy-media {
+    order: -1;
+    max-width: 420px;
   }
 
-  .service-card :deep(.el-button) {
-    margin-left: 76px;
+  .service-row {
+  grid-template-columns: 32px 76px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+    min-height: 96px;
+  }
+
+.service-media {
+  width: 76px;
+}
+
+  .service-name {
+    font-size: 18px;
+  }
+
+  .featured-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .process-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+
+  .featured-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 </style>

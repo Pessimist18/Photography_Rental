@@ -13,6 +13,10 @@ export const useUserStore = defineStore('user', () => {
   const isLogin = computed(() => !!token.value)
   const isAdmin = computed(() => role.value === 'ADMIN')
 
+  if (typeof window !== 'undefined') {
+    window.addEventListener('auth-expired', logout)
+  }
+
   async function login(loginForm) {
     const res = await loginApi(loginForm)
     const data = res.data

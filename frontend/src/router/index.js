@@ -59,7 +59,13 @@ const routes = [
         path: 'orders',
         name: 'Orders',
         component: () => import('@/views/Orders.vue'),
-        meta: { title: '我的订单' }
+        meta: { title: '我的订单', requiresAuth: true }
+      },
+      {
+        path: 'orders/:id',
+        name: 'OrderDetail',
+        component: () => import('@/views/OrderDetail.vue'),
+        meta: { title: '订单详情', requiresAuth: true }
       },
       {
         path: 'admin',
@@ -72,6 +78,12 @@ const routes = [
         name: 'AdminEquipment',
         component: () => import('@/views/admin/EquipmentManage.vue'),
         meta: { title: '器材管理', requiresAdmin: true }
+      },
+      {
+        path: 'admin/categories',
+        name: 'AdminCategories',
+        component: () => import('@/views/admin/CategoryManage.vue'),
+        meta: { title: '分类管理', requiresAdmin: true }
       },
       {
         path: 'admin/photographers',
@@ -90,6 +102,12 @@ const routes = [
         name: 'AdminOrders',
         component: () => import('@/views/admin/OrderManage.vue'),
         meta: { title: '订单管理', requiresAdmin: true }
+      },
+      {
+        path: 'admin/orders/:id',
+        name: 'AdminOrderDetail',
+        component: () => import('@/views/OrderDetail.vue'),
+        meta: { title: '订单详情', requiresAdmin: true, adminOrder: true }
       },
       {
         path: 'admin/charts',
@@ -125,6 +143,9 @@ router.beforeEach((to) => {
     if (!userStore.isAdmin) {
       return '/home'
     }
+  }
+  if (to.meta.requiresAuth && !userStore.isLogin) {
+    return '/login'
   }
 })
 

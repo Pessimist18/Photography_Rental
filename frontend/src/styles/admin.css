@@ -1,0 +1,152 @@
+/* Shared admin surface styles: pages opt in via class names. */
+
+.admin-page {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 72px) var(--gutter) clamp(64px, 8vw, 112px);
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.admin-toolbar__title {
+  min-width: 0;
+}
+
+.admin-toolbar__title h1 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  letter-spacing: 0.01em;
+}
+
+.admin-toolbar__title p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.admin-toolbar__eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.admin-toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.table-card {
+  min-width: 0;
+  background: var(--color-paper);
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.admin-table.el-table {
+  --el-table-bg-color: var(--color-paper);
+  --el-table-tr-bg-color: var(--color-paper);
+  --el-table-header-bg-color: var(--color-surface);
+  --el-table-border-color: var(--color-line);
+  --el-table-row-hover-bg-color: var(--color-surface);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.admin-table.el-table th.el-table__cell {
+  background: var(--color-surface);
+  color: var(--color-ink-soft);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.admin-table.el-table td.el-table__cell {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.admin-table.el-table .el-table__row {
+  background: var(--color-paper);
+}
+
+.admin-table.el-table--striped .el-table__row:nth-child(even) {
+  background: var(--color-surface);
+}
+
+.filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.filter-chip {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  user-select: none;
+  transition: color 300ms var(--ease), border-color 300ms var(--ease);
+}
+
+.filter-chip:hover {
+  color: var(--color-ink);
+}
+
+.filter-chip.active {
+  background: transparent;
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+.pagination-bar {
+  margin-top: var(--space-6);
+  justify-content: flex-end;
+}
+
+.money-cell {
+  color: var(--color-ink);
+}
+
+.empty-action {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .admin-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pagination-bar {
+    justify-content: center;
+  }
+}
