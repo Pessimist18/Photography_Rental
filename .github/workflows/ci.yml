@@ -5,9 +5,12 @@ on:
     branches: ["main"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
-    name: Backend test
+    name: Backend unit tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -19,12 +22,144 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - name: Run tests
-        run: mvn -B test
+      - name: Run Maven tests
+        run: mvn -B clean test
+      - name: Upload backend failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/**
+          retention-days: 7
+          if-no-files-found: ignore
+
+  database-integration:
+    name: MySQL 8.0 integration tests
+    runs-on: ubuntu-latest
+    needs: backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+          --health-start-period=30s
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: root
+      PHASE2_TEST_DB_USERNAME: root
+      PHASE2_TEST_DB_PASSWORD: root
+      PHASE3_TEST_DB_USERNAME: root
+      PHASE3_TEST_DB_PASSWORD: root
+      PHASE4_TEST_DB_USERNAME: root
+      PHASE4_TEST_DB_PASSWORD: root
+      PHASE5_TEST_DB_USERNAME: root
+      PHASE5_TEST_DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Create isolated test schemas
+        run: |
+          for database in \
+            photography_rental_phase2_ci_main \
+            photography_rental_phase3_ci_main \
+            photography_rental_phase4_ci_main \
+            photography_rental_phase5_ci_main
+          do
+            docker exec \
+              -e MYSQL_PWD="$FLYWAY_PASSWORD" \
+              "${{ job.services.mysql.id }}" \
+              mysql -uroot \
+              -e "CREATE DATABASE IF NOT EXISTS \`$database\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          done
+
+      - name: Apply and repeat Phase 2 migrations
+        env:
+          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase2_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: |
+          mvn -B flyway:migrate
+          mvn -B flyway:migrate
+
+      - name: Apply and repeat Phase 3 migrations
+        env:
+          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase3_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: |
+          mvn -B flyway:migrate
+          mvn -B flyway:migrate
+
+      - name: Apply and repeat Phase 4 migrations
+        env:
+          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase4_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: |
+          mvn -B flyway:migrate
+          mvn -B flyway:migrate
+
+      - name: Apply and repeat Phase 5 migrations
+        env:
+          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase5_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: |
+          mvn -B flyway:migrate
+          mvn -B flyway:migrate
+
+      - name: Run database migration integration test
+        env:
+          PHASE2_DB_TEST: "true"
+          PHASE2_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase2_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: mvn -B -Dtest=DatabaseMigrationIntegrationTest test
+
+      - name: Run order detail database integration test
+        env:
+          PHASE3_DB_TEST: "true"
+          PHASE3_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase3_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: mvn -B -Dtest=OrderDetailDatabaseIntegrationTest test
+
+      - name: Run Phase 4 business and rollback integration tests
+        env:
+          PHASE4_DB_TEST: "true"
+          PHASE4_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase4_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: mvn -B -Dtest=Phase4BusinessIntegrationTest,Phase4OrderRollbackIntegrationTest test
+
+      - name: Run Phase 5 equipment and category integration test
+        env:
+          PHASE5_DB_TEST: "true"
+          PHASE5_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase5_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+        run: mvn -B -Dtest=Phase5BusinessIntegrationTest test
+
+      - name: Run full Maven test suite
+        run: mvn -B clean test
+
+      - name: Upload MySQL failure logs
+        if: failure()
+        run: docker logs "${{ job.services.mysql.id }}" --tail 300
+
+      - name: Upload database test failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-integration-test-reports
+          path: backend/target/surefire-reports/**
+          retention-days: 7
+          if-no-files-found: ignore
 
   frontend:
-    name: Frontend build
+    name: Frontend tests and Playwright E2E
     runs-on: ubuntu-latest
+    needs: backend
     defaults:
       run:
         working-directory: frontend
@@ -37,5 +172,21 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Build
+      - name: Run frontend unit tests
+        run: npm test
+      - name: Build frontend
         run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+      - name: Upload Playwright failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-diagnostics
+          path: |
+            frontend/test-results/**
+            frontend/playwright-report/**
+          retention-days: 7
+          if-no-files-found: ignore

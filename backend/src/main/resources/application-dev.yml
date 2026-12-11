@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/photography_rental?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    # SQL stdout is development-only. Production uses a no-op logger.
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+app:
+  jwt:
+    # Local convenience only. Production refuses to start with this value.
+    secret: ${JWT_SECRET:local-dev-only-jwt-secret-change-before-prod-32bytes}
+  upload:
+    path: ${UPLOAD_DIR:../uploads/}
+    max-file-size: ${UPLOAD_MAX_FILE_SIZE:5MB}
+  web:
+    frontend-dist: ${FRONTEND_DIST_DIR:../frontend/dist/}
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}

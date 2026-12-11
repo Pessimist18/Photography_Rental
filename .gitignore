@@ -13,6 +13,16 @@ frontend/dist/
 
 # === 环境变量（如有） ===
 # backend/src/main/resources/application.yml
+.env
+.env.*
+!.env.example
+
+# === 本地日志与本地数据库文件 ===
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
 
 # === 构建产物 ===
 *.class
@@ -20,11 +30,23 @@ frontend/dist/
 *.war
 *.ear
 
-# === 上传文件（保留目录结构，忽略实际文件）===
+# === 上传文件（忽略实际上传，保留发布资产白名单）===
 uploads/*
 !uploads/.gitkeep
+!uploads/white/
 
 # === 调试截图 ===
 frontend_screenshot.png
 screenshot2.png
 upload_issue.png
+
+# === Playwright 诊断产物 ===
+frontend/test-results/
+frontend/playwright-report/
+
+# === 本地归档与调试产物（不入库）===
+frontend/visual-audit/
+frontend/tmp-imagegen/
+backend/uploads/_backup/
+uploads/_backup/
+frontend/debug-*.png
