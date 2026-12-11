@@ -78,7 +78,7 @@ G1-G7 分组提交的目标仓库必须是 cleaned-repo-fresh2，提交完成后
 | 检查项 | 结果 |
 |---|---|
 | 可达提交数 | 7 |
-| 旧密钥双写形式命中提交 | 0 |
+| 旧密钥（构成方式已脱敏）命中提交 | 0 |
 | 旧密钥基础（截断）形式命中提交 | 0 |
 | 常见密钥模式（私钥/AWS/GitHub/OpenAI/Slack/Google） | 0 |
 | refs | 仅 refs/heads/main |
@@ -86,7 +86,7 @@ G1-G7 分组提交的目标仓库必须是 cleaned-repo-fresh2，提交完成后
 | HEAD application.yml | secret 为 ${JWT_SECRET} 注入（redis 块与 DB 默认值属旧 HEAD 内容，G1/G2 提交后即被 Phase B 版本替换） |
 
 对照：中间尝试仓库 cleaned-repo-fresh 扫描出 5 个提交仍含旧密钥基础形式
-（其清洗规则只覆盖双写形式）。该目录必须视为禁用；建议后续经授权删除或深度隔离，
+（其清洗规则只覆盖了部分匹配模式）。该目录必须视为禁用；建议后续经授权删除或深度隔离，
 本阶段只读未处理。
 
 ## 7. GitHub 远程关系（C5）

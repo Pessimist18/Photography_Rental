@@ -47,7 +47,7 @@
 | 模式 | 命中 |
 |---|---:|
 | 私钥 / AWS AKIA / GitHub ghp_ / github_pat_ / Slack xox / OpenAI sk- / Google AIzaSy | **0** |
-| 旧 JWT 密钥串（双写与基础形式） | **0** |
+| 旧 JWT 密钥串（多种匹配形式） | **0** |
 
 出现且属预期（非泄露）的凭据相关内容：
 

@@ -70,7 +70,7 @@
 | 已暂存文件 | 0 |
 | commit / push | 未发生（HEAD 未变 + 无 remote） |
 | remote | 0 |
-| 全史旧 JWT 密钥扫描 | 7 个提交，0 命中（双写与基础形式同时扫描） |
+| 全史旧 JWT 密钥扫描 | 7 个提交，0 命中（多种匹配模式同时扫描） |
 | HEAD application.yml | `secret: ${JWT_SECRET}` 环境变量注入 |
 | 工作区 application.yml | Phase B 版本已将 secret 配置移至 profile；application-dev.yml / application-prod.yml 均为 `${JWT_SECRET}` 注入（dev 带本地专用默认值） |
 | git status | 51 M + 1 D + 245 ??（与原始仓库状态完全一致；全部保持未暂存） |

@@ -53,7 +53,7 @@
 | 模式 | 命中 |
 |---|---:|
 | 私钥 / AWS AKIA / GitHub ghp_ / github_pat_ / Slack xox / Google AIzaSy | **0** |
-| 旧 JWT 密钥串（PhotographyRentalSecretKey2024） | **0** |
+| 旧 JWT 密钥串（[REDACTED: legacy JWT secret fragment]） | **0** |
 | 个人隐私 / 本地路径 | **0** |
 
 password/secret/token 上下文均为预期业务代码：

@@ -203,9 +203,9 @@ untracked: 755 个文件（含人员模块后端代码、application-dev/prod.ym
 
 ```text
 $ git show origin/main:backend/src/main/resources/application.yml
-    secret: PhotographyRentalSecretKey2024...（32+ 字节静态字符串，完整值已在远程历史中）
+    secret: [REDACTED: legacy JWT secret fragment]（静态字符串，完整值已在远程历史中，必须轮换作废）
 
-$ git log --all -S 'PhotographyRentalSecretKey2024'
+$ git log --all -S '[REDACTED: legacy JWT secret fragment]'
 98d7694 / efc05e2 Initial commit（引入）
 39fe09a 器材租赁 + 摄影师/化妆师档期预约（移除，该提交尚未推送）
 ```

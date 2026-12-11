@@ -73,7 +73,7 @@
 ### 6.1 Git 历史清洗（已完成，未推送）
 
 - **备份**：backup/repo-mirror.git（--mirror，含全部 4 个 ref、10 个提交：主链 7 + filter-branch 遗留 refs/original 链 3）。发现仓库此前执行过一次 filter-branch（refs/original 残留），本次清洗一并处理。
-- **清洗**：在 --no-local 全新克隆上运行 git filter-repo --replace-text，规则为 32 字符基础密钥串 → [REMOVED-JWT-SECRET]（覆盖 application.yml 双写形式与历史 README 截断示例）。
+- **清洗**：在 --no-local 全新克隆上运行 git filter-repo --replace-text，规则为已脱敏的旧密钥匹配模式（具体构成已脱敏） → [REMOVED-JWT-SECRET]（覆盖历史配置与文档中的泄露引用）。
 - **验证结果**：
   - 全部 7 个提交、全部文件：旧密钥扫描 **0 命中**（清洗前为 8 个提交、两类文件）；
   - 提交数量与消息序列与原主链完全一致（7=7，无剪除）；
