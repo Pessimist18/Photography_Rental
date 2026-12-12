@@ -429,5 +429,5 @@ npm run test:e2e
 - `JWT_SECRET`、`DB_PASSWORD` 等凭据只通过环境变量注入，禁止写入任何提交文件。
 - 使用 `prod` profile 启动时，`ProductionConfigurationValidator` 会拒绝开发默认密钥与
   开发默认数据库密码，缺失必需环境变量时应用拒绝启动。
-- 开发 profile 中的默认账号密码（`DB_PASSWORD` 默认 `123456`）仅供本地演示，
-  不得用于任何真实环境。
+- 开发 profile 不提供数据库口令默认值：本地必须先设置 `DB_PASSWORD` 环境变量（或使用
+  `.env`），缺失时数据库连接直接失败，避免把示例口令带进任何真实环境。
