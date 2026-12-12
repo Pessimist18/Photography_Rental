@@ -8,5 +8,7 @@
 | 02-equipment.webp | 器材商城 | 1600x1000 | 无 |
 | 03-equipment-detail.webp | 器材详情与预约 | 1600x1000 | 无 |
 | 04-admin-dashboard.webp | 管理后台看板 | 1600x1000 | 无 |
-| 05-admin-orders.webp | 订单管理 | 1600x1000 | 无 |
-| 06-admin-charts.webp | 数据图表 | 1600x1000 | 无 |
+| 05-admin-equipment.webp | 器材管理 | 1600x1000 | 无 |
+| 06-admin-orders.webp | 订单管理 | 1600x1000 | 无 |
+| 07-admin-charts.webp | 数据图表 | 1600x1000 | 无 |
+| 08-login.webp | 登录 | 1600x1000 | 无 |

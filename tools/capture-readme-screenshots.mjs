@@ -57,8 +57,10 @@ const PAGES = [
   { file: '02-equipment', path: '/equipment', label: '器材商城', session: null, settle: 1200 },
   { file: '03-equipment-detail', path: '/equipment/1', label: '器材详情与预约', session: null, settle: 1200 },
   { file: '04-admin-dashboard', path: '/admin', label: '管理后台看板', session: ADMIN_SESSION, settle: 1400 },
-  { file: '05-admin-orders', path: '/admin/orders', label: '订单管理', session: ADMIN_SESSION, settle: 1200 },
-  { file: '06-admin-charts', path: '/admin/charts', label: '数据图表', session: ADMIN_SESSION, settle: 1800 }
+  { file: '05-admin-equipment', path: '/admin/equipment', label: '器材管理', session: ADMIN_SESSION, settle: 1200 },
+  { file: '06-admin-orders', path: '/admin/orders', label: '订单管理', session: ADMIN_SESSION, settle: 1200 },
+  { file: '07-admin-charts', path: '/admin/charts', label: '数据图表', session: ADMIN_SESSION, settle: 1800 },
+  { file: '08-login', path: '/login', label: '登录', session: null, settle: 1400 }
 ]
 
 async function main() {

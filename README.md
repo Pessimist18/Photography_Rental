@@ -17,11 +17,15 @@
 | --- | --- |
 | <img src="docs/screenshots/03-equipment-detail.webp" width="100%" alt="器材详情：白底产品图、库存与预约表单"> | <img src="docs/screenshots/04-admin-dashboard.webp" width="100%" alt="管理后台看板：统计卡片与最近订单"> |
 
-| 订单管理 | 数据图表 |
+| 器材管理 | 订单管理 |
 | --- | --- |
-| <img src="docs/screenshots/05-admin-orders.webp" width="100%" alt="订单管理：状态筛选、批量审批与分页"> | <img src="docs/screenshots/06-admin-charts.webp" width="100%" alt="数据图表：收入、订单状态分布与热门器材"> |
+| <img src="docs/screenshots/05-admin-equipment.webp" width="100%" alt="器材管理：库存容量、上下架、图片上传"> | <img src="docs/screenshots/06-admin-orders.webp" width="100%" alt="订单管理：状态筛选、审批与分页"> |
 
-> 截图基于本地演示数据，由 `tools/capture-readme-screenshots.mjs` 自动生成（Chrome 1600×1000）。
+| 数据图表 | 登录 |
+| --- | --- |
+| <img src="docs/screenshots/07-admin-charts.webp" width="100%" alt="数据图表：收入趋势、订单状态分布与热门器材"> | <img src="docs/screenshots/08-login.webp" width="100%" alt="登录页：冬季海岸线背景"> |
+
+> 截图基于本地演示数据，由 `tools/capture-readme-screenshots.mjs` 自动生成（Chrome 1600×1000，WebP）。
 
 ## 技术栈
 
