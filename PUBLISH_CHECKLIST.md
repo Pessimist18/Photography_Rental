@@ -82,8 +82,8 @@ cd frontend && npm run build     # -> 成功 1.66s；dist 8.7MB
 5. **后台订单表列宽**：`/admin/orders` 在 1440 宽下「结束时间」被截断（已用 1600 宽规避截图）。
    属于 `OrderManage.vue` 的列宽设定问题，建议给时间列更宽或换行显示。
 
-6. **`docs/history/` 继续精简**：现存 15 份约 380KB，建议只留 4–5 份
-   （`PHASE_6_3_1_REAL_API_TEST_PLAN.md` 71KB、`PHASE_6_FRONTEND_AUDIT.md` 46KB 属过程性长文）。
+6. **~~`docs/history/` 继续精简~~** —— 已完成：30 份过程报告（712 KB）收敛为
+   `DEVELOPMENT_HISTORY.md` 一张时间线与 `PHASE_6_4_IMAGE_BACKGROUND.md` 一份根因分析。
 
 7. **`frontend/README.md` 与根 README 内容重叠**，可合并或改为指向根 README 的短说明。
 

@@ -1,6 +1,0 @@
-photo_file,person_type,person_id,person_name,match_basis,confidence,new_base_file,alt,status
-"../../Text/mono-portrait-series/mono_work_01.jpg","摄影师","1","林一","natural-order","high","personnel--photographer--1--lin-yi","摄影师 林一","applied"
-"../../Text/mono-portrait-series/mono_work_02.jpg","摄影师","2","周岚","natural-order","high","personnel--photographer--2--zhou-lan","摄影师 周岚","applied"
-"../../Text/mono-portrait-series/mono_work_03.jpg","化妆师","3","1","list-order","medium","personnel--makeup-artist--3--1","化妆师 1","applied"
-"../../Text/mono-portrait-series/mono_work_04.jpg","化妆师","1","苏禾","list-order","high","personnel--makeup-artist--1--su-he","化妆师 苏禾","applied"
-"../../Text/mono-portrait-series/mono_work_05.jpg","化妆师","2","陈汐","list-order","high","personnel--makeup-artist--2--chen-xi","化妆师 陈汐","applied"

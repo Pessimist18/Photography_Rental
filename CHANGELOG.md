@@ -3,7 +3,7 @@
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-各阶段的实施细节与验证记录见 [`docs/history/`](docs/history/)。
+各阶段的实施细节与验证记录见 [`docs/history/DEVELOPMENT_HISTORY.md`](docs/history/DEVELOPMENT_HISTORY.md)。
 
 ## [1.0.0] - 2026-12-12
 
