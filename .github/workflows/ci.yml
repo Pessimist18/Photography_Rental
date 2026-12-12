@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # 集成测试的数据库连接与 Fixture 口令，仅用于 CI 内的一次性 MySQL 容器
+  DB_USER: root
+  DB_PASS: root
+  CI_DB_HOST: 127.0.0.1:3306
+  JDBC_PARAMS: useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+
 jobs:
   backend:
     name: Backend unit tests
@@ -57,6 +64,7 @@ jobs:
     env:
       FLYWAY_USER: root
       FLYWAY_PASSWORD: root
+      # 每个 phase 使用独立 schema 与独立用例，避免相互污染
       PHASE2_TEST_DB_USERNAME: root
       PHASE2_TEST_DB_PASSWORD: root
       PHASE3_TEST_DB_USERNAME: root
@@ -75,70 +83,39 @@ jobs:
 
       - name: Create isolated test schemas
         run: |
-          for database in \
-            photography_rental_phase2_ci_main \
-            photography_rental_phase3_ci_main \
-            photography_rental_phase4_ci_main \
-            photography_rental_phase5_ci_main
-          do
+          for phase in 2 3 4 5; do
             docker exec \
               -e MYSQL_PWD="$FLYWAY_PASSWORD" \
               "${{ job.services.mysql.id }}" \
               mysql -uroot \
-              -e "CREATE DATABASE IF NOT EXISTS \`$database\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+              -e "CREATE DATABASE IF NOT EXISTS \`photography_rental_phase${phase}_ci_main\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
           done
 
-      - name: Apply and repeat Phase 2 migrations
-        env:
-          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase2_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      # 每个 phase：连续执行两次迁移（验证幂等）后运行该阶段集成测试
+      - name: Apply migrations and run per-phase integration tests
         run: |
-          mvn -B flyway:migrate
-          mvn -B flyway:migrate
+          set -euo pipefail
+          run_phase() {
+            local phase="$1" test_class="$2"
+            local url="jdbc:mysql://${CI_DB_HOST}/photography_rental_phase${phase}_ci_main?${JDBC_PARAMS}"
 
-      - name: Apply and repeat Phase 3 migrations
-        env:
-          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase3_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: |
-          mvn -B flyway:migrate
-          mvn -B flyway:migrate
+            echo "::group::Phase ${phase} migration (twice, idempotency)"
+            FLYWAY_URL="$url" mvn -B flyway:migrate
+            FLYWAY_URL="$url" mvn -B flyway:migrate
+            echo "::endgroup::"
 
-      - name: Apply and repeat Phase 4 migrations
-        env:
-          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase4_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: |
-          mvn -B flyway:migrate
-          mvn -B flyway:migrate
+            echo "::group::Phase ${phase} integration test: ${test_class}"
+            env \
+              "PHASE${phase}_DB_TEST=true" \
+              "PHASE${phase}_TEST_DB_URL=$url" \
+              mvn -B "-Dtest=${test_class}" test
+            echo "::endgroup::"
+          }
 
-      - name: Apply and repeat Phase 5 migrations
-        env:
-          FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase5_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: |
-          mvn -B flyway:migrate
-          mvn -B flyway:migrate
-
-      - name: Run database migration integration test
-        env:
-          PHASE2_DB_TEST: "true"
-          PHASE2_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase2_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: mvn -B -Dtest=DatabaseMigrationIntegrationTest test
-
-      - name: Run order detail database integration test
-        env:
-          PHASE3_DB_TEST: "true"
-          PHASE3_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase3_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: mvn -B -Dtest=OrderDetailDatabaseIntegrationTest test
-
-      - name: Run Phase 4 business and rollback integration tests
-        env:
-          PHASE4_DB_TEST: "true"
-          PHASE4_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase4_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: mvn -B -Dtest=Phase4BusinessIntegrationTest,Phase4OrderRollbackIntegrationTest test
-
-      - name: Run Phase 5 equipment and category integration test
-        env:
-          PHASE5_DB_TEST: "true"
-          PHASE5_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/photography_rental_phase5_ci_main?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-        run: mvn -B -Dtest=Phase5BusinessIntegrationTest test
+          run_phase 2 DatabaseMigrationIntegrationTest
+          run_phase 3 OrderDetailDatabaseIntegrationTest
+          run_phase 4 "Phase4BusinessIntegrationTest,Phase4OrderRollbackIntegrationTest"
+          run_phase 5 Phase5BusinessIntegrationTest
 
       - name: Run full Maven test suite
         run: mvn -B clean test
