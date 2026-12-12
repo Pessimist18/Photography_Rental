@@ -47,11 +47,11 @@
 | --- | --- |
 | Vue | 3.5 |
 | Vite | 8.x |
-| Element Plus | UI 组件库 |
+| Element Plus | UI 组件库（按需引入，只打包用到的组件与样式） |
 | Pinia | 登录状态与角色状态 |
 | Vue Router | 路由与管理员守卫 |
 | Axios | API 请求封装 |
-| ECharts | 收入、热门器材、订单状态图表 |
+| ECharts | 收入、热门器材、订单状态图表（按需注册图表与交互组件） |
 
 ## 核心功能
 
@@ -379,8 +379,8 @@ npm run test:e2e
 - 后端 `mvn -B clean test`
 - MySQL 8.0 服务中创建 `photography_rental_phase2_ci_main`、`photography_rental_phase3_ci_main`、`photography_rental_phase4_ci_main`、`photography_rental_phase5_ci_main` 四个独立 schema；每个 schema 迁移两次，分别运行迁移/Mapper、订单详情、Phase 4 业务与回滚、Phase 5 器材和分类集成测试，最后再跑完整 Maven 测试。
 - 前端 `npm ci`、单元测试、构建、安装 Chromium、Playwright E2E。
-- 上述 workflow 已配置但当前工作区尚未推送远端，GitHub Actions 没有实际运行记录；不能把“CI 已配置”表述为“CI 已通过”。
-- 当前测试基线（Phase B 阶段记录，非本次发布流程重新执行）：后端 `mvn test` 共 116 用例、0 失败、29 跳过（跳过均为无数据库环境时按设计跳过的集成测试，CI 提供隔离 MySQL 覆盖）；前端单元测试 8/8；Playwright 21/21。真实数据库集成验证、完整真实后端 E2E 与全站视觉回归尚未执行。
+- 上述三个 job 已在远端真实执行并通过（后端单测、MySQL 8.0 隔离库集成、前端单测 + 构建 + Playwright E2E）。
+- 当前测试基线：后端 `mvn test` 共 116 用例、0 失败、29 跳过（跳过均为无数据库环境时按设计跳过的集成测试，CI 的隔离 MySQL job 覆盖这部分）；前端单元测试 8/8；Playwright 21/21（Mock API，在 CI 中执行）。真实数据库集成由 CI 覆盖，本机只跑无库路径。
 
 ## 部署说明
 
@@ -402,7 +402,7 @@ npm run test:e2e
 - 订单详情中的支付状态和归还状态是根据订单状态派生的展示字段；当前数据库没有独立支付流水或归还状态字段，取消订单无法还原取消前是否已支付。
 - 收入趋势统计的是“近 7 天创建且已完成订单”的租金及服务费 `total_amount - discount_amount`，按订单 `created_at` 筛选，排除押金；它不是经过支付、退款或押金流水核对的真实现金收入。订单的 `actual_amount` 是下单时租金加押金的应付口径，不是已核实实付。
 - 没有管理员用户管理页面，仅提供用户分页查询接口。
-- 前端主包和图表包仍然偏大，后续可以通过路由懒加载和图表按需引入继续优化。
+- 前端已做两级按需引入（echarts 组件与 Element Plus 组件/样式），业务入口压到 13.8 KB；剩余最大 chunk 是 `vendor-echarts`（551 KB）与 `vendor-element-plus`（385 KB），后续可用路由级懒加载再拆。
 - `sys_config` 表已纳入基础 schema，但当前 Java 业务代码尚未读取该表。
 
 ## 前端路由

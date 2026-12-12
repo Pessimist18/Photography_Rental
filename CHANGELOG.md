@@ -3,7 +3,8 @@
 本项目的所有重要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-各阶段的实施细节与验证记录见 [`docs/history/DEVELOPMENT_HISTORY.md`](docs/history/DEVELOPMENT_HISTORY.md)。
+各阶段的实施细节与验证记录见 [`docs/history/DEVELOPMENT_HISTORY.md`](docs/history/DEVELOPMENT_HISTORY.md)，
+发布前的整理清单与实测数据见 [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)。
 
 ## [1.0.0] - 2026-12-12
 
@@ -33,6 +34,10 @@
 
 - 前端统一样式体系：`tokens.css` 设计变量 + `admin.css` 后台样式
 - 器材图片展示画布统一纯白，产品图取消降饱和与悬停缩放，保留原始外观
+- 前端改为按需引入：Element Plus 组件与样式、ECharts 图表与交互组件均按需注册，
+  业务入口 1,222 KB → 13.8 KB，`vendor-element-plus` 909 KB → 385 KB
+- `uploads/white/` 48 张器材白底图重压：13.69 MB → 2.42 MB，像素尺寸与引用路径不变
+- 移除未使用的 `vue-echarts` 依赖，改由 `echarts/core` 直接按需注册
 
 ### Fixed
 
