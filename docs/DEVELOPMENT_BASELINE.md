@@ -377,7 +377,7 @@ npm test
 
 结果：5 个 Node 测试全部通过，覆盖 401/403/409/500 错误消息、认证请求识别和重复提示标记。
 
-Phase 3 前端详情页面已接入用户与管理员订单详情 API；构建、路由直达和详情展示将在 `docs/PHASE_3_CHANGELOG.md` 记录实际验证结果。
+Phase 3 前端详情页面已接入用户与管理员订单详情 API；构建、路由直达和详情展示将在 `docs/history/PHASE_3_CHANGELOG.md` 记录实际验证结果。
 
 Phase 4 前端测试结果：
 

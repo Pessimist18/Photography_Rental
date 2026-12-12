@@ -2,6 +2,27 @@
 
 面向摄影器材租赁场景的前后端分离 Web 应用，覆盖器材展示、在线预订、订单审批、租赁状态流转、维保记录、数据统计和图片上传。
 
+[![CI](https://github.com/Pessimist18/Photography_Rental/actions/workflows/ci.yml/badge.svg)](https://github.com/Pessimist18/Photography_Rental/actions/workflows/ci.yml)
+[![Java](https://img.shields.io/badge/Java-17-blue)](https://openjdk.org/projects/jdk/17/)
+[![Vue](https://img.shields.io/badge/Vue-3-42b883)](https://vuejs.org/)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+
+## 界面预览
+
+| 首页 | 器材商城 |
+| --- | --- |
+| <img src="docs/screenshots/01-home.webp" width="100%" alt="首页：黄昏雪季海岸线与品牌主张"> | <img src="docs/screenshots/02-equipment.webp" width="100%" alt="器材商城：分类、品牌筛选与商品卡片"> |
+
+| 器材详情与预约 | 管理后台看板 |
+| --- | --- |
+| <img src="docs/screenshots/03-equipment-detail.webp" width="100%" alt="器材详情：白底产品图、库存与预约表单"> | <img src="docs/screenshots/04-admin-dashboard.webp" width="100%" alt="管理后台看板：统计卡片与最近订单"> |
+
+| 订单管理 | 数据图表 |
+| --- | --- |
+| <img src="docs/screenshots/05-admin-orders.webp" width="100%" alt="订单管理：状态筛选、批量审批与分页"> | <img src="docs/screenshots/06-admin-charts.webp" width="100%" alt="数据图表：收入、订单状态分布与热门器材"> |
+
+> 截图基于本地演示数据，由 `tools/capture-readme-screenshots.mjs` 自动生成（Chrome 1600×1000）。
+
 ## 技术栈
 
 ### 后端
@@ -13,7 +34,6 @@
 | Spring Security + JWT | 无状态认证与角色鉴权 |
 | MyBatis-Plus | 3.5.5，ORM 与分页插件 |
 | MySQL | 业务数据存储 |
-| Redis | 预留缓存基础设施 |
 | Validation | 请求参数校验 |
 | JUnit 5 + Mockito | 单元测试 |
 
@@ -217,10 +237,6 @@ Spring_Photography_Rental/
 | `FLYWAY_URL` | 无，迁移命令单独设置 | 可选，迁移命令单独设置 |
 | `FLYWAY_USER` | 无，迁移命令单独设置 | 可选，迁移命令单独设置 |
 | `FLYWAY_PASSWORD` | 无，迁移命令单独设置 | 可选，迁移命令单独设置 |
-| `REDIS_HOST` | `localhost` | 可选 |
-| `REDIS_PORT` | `6379` | 可选 |
-| `REDIS_PASSWORD` | 空 | 可选 |
-| `REDIS_DATABASE` | `0` | 可选 |
 | `UPLOAD_MAX_FILE_SIZE` | `5MB` | 可选 |
 | `UPLOAD_MAX_REQUEST_SIZE` | `6MB` | 可选 |
 | `ORDER_STATUS_REFRESH_INTERVAL` | `60000` | 可选 |
