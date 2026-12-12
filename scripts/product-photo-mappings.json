@@ -1,0 +1,123 @@
+{
+  "sourceDir": "",
+  "sourceDirEnv": "PRODUCT_PHOTO_SOURCE_DIR",
+  "uploadDir": "uploads",
+  "backupDir": "backend/uploads/_backup/product-photos-20261210",
+  "altFormat": "{name} · {category}",
+  "entries": [
+    {
+      "equipmentId": 1,
+      "name": "Sony A7M4",
+      "category": "相机机身",
+      "source": "sony_a7m4.jpg",
+      "slug": "sony-a7m4",
+      "matchBasis": "Exact normalized model match: A7M4 / ILCE-7M4",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": "User confirmed on 2026-12-10 to process the 800x800 source."
+    },
+    {
+      "equipmentId": 2,
+      "name": "Canon R6 Mark II",
+      "category": "相机机身",
+      "source": "canon_r6_mark_ii.jpg",
+      "slug": "canon-r6-mark-ii",
+      "matchBasis": "Exact normalized model match: R6 Mark II / EOS R6 Mark II",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": ""
+    },
+    {
+      "equipmentId": 3,
+      "name": "Sony 24-70mm f2.8 GM II",
+      "category": "镜头",
+      "source": "sony_24-70_gm_ii.jpg",
+      "slug": "sony-fe-24-70mm-f2-8-gm-ii",
+      "matchBasis": "Exact normalized model match: 24-70 GM II / SEL2470GM2",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": ""
+    },
+    {
+      "equipmentId": 4,
+      "name": "Canon RF 50mm f1.2L",
+      "category": "镜头",
+      "source": "canon_rf_50_1.2l.jpg",
+      "slug": "canon-rf-50mm-f1-2l",
+      "matchBasis": "Exact normalized model match: RF 50 F1.2L / RF50F1.2L",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": ""
+    },
+    {
+      "equipmentId": 5,
+      "name": "Godox V1 闪光灯",
+      "category": "灯光",
+      "source": "godox_v1.jpg",
+      "slug": "godox-v1",
+      "matchBasis": "Exact normalized model match: V1",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": "User confirmed on 2026-12-10 to process the 1024x768 source."
+    },
+    {
+      "equipmentId": 6,
+      "name": "曼富图三脚架",
+      "category": "三脚架",
+      "source": "manfrotto_tripod.jpg",
+      "slug": "manfrotto-190xpro4",
+      "matchBasis": "Brand and 190-series match only; duplicate alt file says 190XPRO4 while equipment model is 190XDB",
+      "confidence": 82,
+      "status": "approved",
+      "reviewNote": "User confirmed on 2026-12-10 to use this photo; equipment model field remains 190XDB."
+    },
+    {
+      "equipmentId": 7,
+      "name": "DJI Mavic 3",
+      "category": "无人机",
+      "source": "dji_mavic_3.jpg",
+      "slug": "dji-mavic-3",
+      "matchBasis": "Exact normalized model match: Mavic 3",
+      "confidence": 99,
+      "status": "approved",
+      "reviewNote": ""
+    },
+    {
+      "equipmentId": 8,
+      "name": "SD卡 128G",
+      "category": "配件",
+      "source": "sandisk_128gb_sd.jpg",
+      "slug": "sandisk-extreme-plus-128gb",
+      "matchBasis": "Capacity matches, but photo is Extreme PLUS while equipment model is Extreme Pro",
+      "confidence": 78,
+      "status": "approved",
+      "reviewNote": "User confirmed on 2026-12-10 to use this photo; equipment model field remains Extreme Pro."
+    }
+  ],
+  "extras": [
+    {
+      "source": "_alt/a7m4_with_lens.jpg",
+      "relatedEquipmentId": 1,
+      "status": "extra",
+      "reason": "Kit with attached lens does not match single-body equipment record."
+    },
+    {
+      "source": "_alt/manfrotto_190xpro4.jpg",
+      "relatedEquipmentId": 6,
+      "status": "duplicate",
+      "reason": "Byte-identical duplicate of manfrotto_tripod.jpg."
+    },
+    {
+      "source": "_alt/manfrotto_290.jpg",
+      "relatedEquipmentId": 6,
+      "status": "unmatched",
+      "reason": "Different Manfrotto 290 series; no matching equipment record."
+    },
+    {
+      "source": "_alt/sandisk_extreme_angled.jpg",
+      "relatedEquipmentId": 8,
+      "status": "unmatched",
+      "reason": "Different Extreme 180MB/s variant; no matching equipment record."
+    }
+  ]
+}

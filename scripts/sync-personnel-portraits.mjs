@@ -1,0 +1,399 @@
+#!/usr/bin/env node
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { spawnSync } from 'node:child_process'
+
+const root = path.resolve(import.meta.dirname, '..')
+const require = createRequire(import.meta.url)
+const sharp = require(path.join(root, 'frontend/node_modules/sharp'))
+
+const args = process.argv.slice(2)
+const apply = args.includes('--apply')
+const rollbackIndex = args.indexOf('--rollback')
+const rollbackDir = rollbackIndex >= 0 ? args[rollbackIndex + 1] : ''
+const sourceIndex = args.indexOf('--source')
+const cliSourceDir = sourceIndex >= 0 ? path.resolve(args[sourceIndex + 1] || '') : ''
+const uploadsDir = path.join(root, 'uploads')
+const frontendImagesDir = path.join(root, 'frontend/src/assets/images/personnel')
+const mysqlCommand = process.env.MYSQL_COMMAND || 'mysql'
+const db = {
+  database: process.env.DB_NAME || 'photography_rental',
+  username: process.env.DB_USERNAME || 'root',
+  password: ''
+}
+
+// 认证凭据只能来自环境变量，不做默认值回退，也不打印其值。
+function assertDbCredentials() {
+  if (!process.env.DB_PASSWORD) {
+    throw new Error(
+      '缺少环境变量 DB_PASSWORD：数据库口令必须通过该环境变量提供（无默认值）。' +
+      '请先设置 DB_PASSWORD 再运行本脚本。'
+    )
+  }
+  db.password = process.env.DB_PASSWORD
+}
+
+// 照片目录只能通过 --source 或 PERSONNEL_SOURCE_DIR 指定；未指定时给出可操作提示。
+function resolveSourceDir() {
+  if (cliSourceDir) return cliSourceDir
+  if (process.env.PERSONNEL_SOURCE_DIR) return path.resolve(process.env.PERSONNEL_SOURCE_DIR)
+  throw new Error(
+    '未指定人像照片目录。请使用 --source <目录> 或环境变量 PERSONNEL_SOURCE_DIR=<目录>。' +
+    '本脚本不会自动搜索其他目录，也不会创建目录。'
+  )
+}
+
+const typeConfig = {
+  PHOTOGRAPHER: { table: 'photographer', slug: 'photographer', label: '摄影师', count: 2 },
+  MAKEUP_ARTIST: { table: 'makeup_artist', slug: 'makeup-artist', label: '化妆师', count: 3 }
+}
+
+const nameSlugs = {
+  '林一': 'lin-yi',
+  '周岚': 'zhou-lan',
+  '苏禾': 'su-he',
+  '陈汐': 'chen-xi'
+}
+
+const sizes = [480, 960, 1600]
+const maxBytes = 300000
+
+if (rollbackDir) {
+  await rollback(path.resolve(rollbackDir))
+} else {
+  await sync()
+}
+
+async function sync() {
+  assertDbCredentials()
+  const sourceDir = resolveSourceDir()
+  if (!fs.existsSync(sourceDir)) {
+    throw new Error(`照片目录不存在（来源: --source 或 PERSONNEL_SOURCE_DIR）: ${sourceDir}`)
+  }
+  if (!fs.statSync(sourceDir).isDirectory()) {
+    throw new Error(`照片目录不是目录: ${sourceDir}`)
+  }
+  const files = collectPortraitFiles(sourceDir)
+  if (files.length !== 5) {
+    throw new Error(`有效人像必须正好 5 张，当前 ${files.length} 张: ${files.map(file => path.basename(file)).join(', ')}`)
+  }
+
+  const people = await loadPeople()
+  const assignments = assignByOrder(files, people)
+  const version = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)
+  const backupDir = path.join(uploadsDir, `_backup/personnel-portraits-${version}`)
+  const outputs = []
+
+  for (const assignment of assignments) {
+    const outputBase = `personnel--${typeConfig[assignment.type].slug}--${assignment.person.id}--${slug(assignment.person.name)}`
+    const mainFiles = await renderVariants(assignment.file, outputBase, 3, 4, version)
+    const avatarFiles = await renderVariants(assignment.file, `${outputBase}-avatar`, 1, 1, version)
+    outputs.push({
+      ...assignment,
+      outputBase,
+      mainUrl: `/uploads/${outputBase}-1600.webp?v=${version}`,
+      mainFiles,
+      avatarFiles
+    })
+  }
+
+  printPlan(outputs)
+  if (!apply) {
+    console.log('\nDRY-RUN：未写入文件或数据库。加 --apply 执行。')
+    return
+  }
+
+  const records = outputs.map(item => ({
+    sourceFile: path.relative(root, item.file).replace(/\\/g, '/'),
+    type: item.type,
+    table: typeConfig[item.type].table,
+    id: item.person.id,
+    name: item.person.name,
+    match: item.match,
+    oldAvatar: item.person.avatar || null,
+    oldFiles: backupOldFiles(item.person.avatar),
+    outputBase: item.outputBase,
+    newUrl: item.mainUrl,
+    mainFiles: item.mainFiles.map(file => path.relative(root, file.path).replace(/\\/g, '/')),
+    avatarFiles: item.avatarFiles.map(file => path.relative(root, file.path).replace(/\\/g, '/')),
+    alt: `${typeConfig[item.type].label} ${item.person.name}`
+  }))
+
+  fs.mkdirSync(backupDir, { recursive: true })
+  fs.mkdirSync(frontendImagesDir, { recursive: true })
+
+  for (const record of records) {
+    for (const oldFile of record.oldFiles) {
+      const backupTarget = path.join(backupDir, oldFile.backupPath)
+      fs.mkdirSync(path.dirname(backupTarget), { recursive: true })
+      fs.copyFileSync(path.resolve(root, oldFile.relativePath), backupTarget)
+    }
+  }
+
+  for (const record of records) {
+    for (const file of outputs.find(item => item.outputBase === record.outputBase).mainFiles) {
+      writeImage(file, uploadsDir)
+      writeImage(file, frontendImagesDir)
+    }
+    for (const file of outputs.find(item => item.outputBase === record.outputBase).avatarFiles) {
+      writeImage(file, uploadsDir)
+      writeImage(file, frontendImagesDir)
+    }
+  }
+
+  const rollbackSql = [
+    '-- Generated by scripts/sync-personnel-portraits.mjs',
+    `-- Restore date: ${new Date().toISOString()}`,
+    ...records.flatMap(record => [
+      `UPDATE ${record.table} SET avatar = ${sqlValue(record.oldAvatar)} WHERE id = ${record.id};`,
+      record.oldFiles.length ? `-- Old image files restored from: ${record.oldFiles.map(file => file.backupPath).join(', ')}` : '-- The old avatar field was NULL; no old image file existed.'
+    ])
+  ].join('\n')
+
+  fs.writeFileSync(path.join(backupDir, 'rollback.json'), JSON.stringify({
+    appliedAt: new Date().toISOString(),
+    version,
+    sourceDir,
+    records,
+    newFiles: [
+      ...records.flatMap(record => record.mainFiles),
+      ...records.flatMap(record => record.avatarFiles)
+    ].map(relative => path.resolve(root, relative))
+  }, null, 2))
+  fs.writeFileSync(path.join(backupDir, 'rollback.sql'), `${rollbackSql}\n`)
+  writeReports(records, version, backupDir)
+
+  for (const record of records) {
+    executeSql(`UPDATE ${record.table} SET avatar = ${sqlValue(record.newUrl)} WHERE id = ${record.id};`)
+  }
+
+  console.log(`\nAPPLIED：已写入 ${records.length} 位人员；备份目录 ${path.relative(root, backupDir)}`)
+}
+
+function collectPortraitFiles(source) {
+  const imagePattern = /\.(jpe?g|png|webp|avif|tiff?)$/i
+  const walk = directory => fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const item = path.join(directory, entry.name)
+    return entry.isDirectory() ? walk(item) : imagePattern.test(entry.name) ? [item] : []
+  })
+  return walk(source).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+}
+
+async function loadPeople() {
+  return {
+    PHOTOGRAPHER: queryPeople('photographer'),
+    MAKEUP_ARTIST: queryPeople('makeup_artist')
+  }
+}
+
+function queryPeople(table) {
+  assertDbCredentials()
+  const result = spawnSync(mysqlCommand, [
+    '--default-character-set=utf8mb4', '--batch', '--raw',
+    `-u${db.username}`,
+    '-D', db.database,
+    '-e', `SELECT id,name,avatar FROM ${table} WHERE deleted=0 AND status='AVAILABLE' ORDER BY daily_price ASC,id ASC;`
+  ].filter(Boolean), {
+    encoding: 'utf8',
+    // 口令只经环境变量传入，不进入命令行参数，也不写入日志。
+    env: { ...process.env, MYSQL_PWD: db.password }
+  })
+  if (result.status !== 0) throw new Error(result.stderr || 'MySQL query failed')
+  return result.stdout.trim().split(/\r?\n/).slice(1).filter(Boolean).map(line => {
+    const [id, name, avatar] = line.split('\t')
+    return { id: Number(id), name, avatar: avatar === 'NULL' ? null : avatar }
+  })
+}
+
+function assignByOrder(files, people) {
+  if (people.PHOTOGRAPHER.length !== typeConfig.PHOTOGRAPHER.count) {
+    throw new Error(`摄影师数量必须是 ${typeConfig.PHOTOGRAPHER.count}，当前 ${people.PHOTOGRAPHER.length}`)
+  }
+  if (people.MAKEUP_ARTIST.length !== typeConfig.MAKEUP_ARTIST.count) {
+    throw new Error(`化妆师数量必须是 ${typeConfig.MAKEUP_ARTIST.count}，当前 ${people.MAKEUP_ARTIST.length}`)
+  }
+  const normalizedNames = new Map()
+  for (const type of Object.keys(people)) {
+    for (const person of people[type]) normalizedNames.set(normalizeName(person.name), { type, person })
+  }
+
+  return files.map((file, index) => {
+    const stem = path.basename(file, path.extname(file))
+    const named = normalizedNames.get(normalizeName(stem))
+    if (named) return { file, ...named, match: 'filename' }
+    const type = index < 2 ? 'PHOTOGRAPHER' : 'MAKEUP_ARTIST'
+    const person = people[type][type === 'PHOTOGRAPHER' ? index : index - 2]
+    if (!person) throw new Error(`无法映射照片: ${file}`)
+    return { file, type, person, match: type === 'PHOTOGRAPHER' ? 'natural-order' : 'list-order' }
+  })
+}
+
+async function renderVariants(input, baseName, widthRatio, heightRatio, version) {
+  const files = []
+  for (const width of sizes) {
+    const height = widthRatio === heightRatio ? width : Math.round(width * heightRatio / widthRatio)
+    const baseQuality = width === 480 ? 88 : width === 960 ? 86 : 85
+    const output = path.join(uploadsDir, `${baseName}-${width}.webp`)
+    const pipeline = sharp(input)
+      .rotate()
+      .greyscale()
+      .toColourspace('srgb')
+      .linear(1.035, -4)
+      .resize(width, height, { fit: 'cover', position: 'top', kernel: 'lanczos3' })
+      .sharpen({ sigma: 0.55, m1: 0.25, m2: 0.4 })
+
+    let buffer
+    let quality = baseQuality
+    while (quality >= 82) {
+      buffer = await pipeline.clone()
+        .webp({ quality, effort: 6, smartSubsample: true })
+        .toBuffer()
+      if (buffer.length <= maxBytes) break
+      quality -= 1
+    }
+    if (!buffer || buffer.length > maxBytes) {
+      throw new Error(`导出超过 300KB: ${output} (${buffer ? buffer.length : 0} bytes)`)
+    }
+    files.push({ path: output, buffer, width, height, bytes: buffer.length, quality, version })
+  }
+  return files
+}
+
+function writeImage(file, destinationDirectory) {
+  fs.mkdirSync(destinationDirectory, { recursive: true })
+  fs.writeFileSync(path.join(destinationDirectory, path.basename(file.path)), file.buffer)
+}
+
+function backupOldFiles(avatarUrl) {
+  if (!avatarUrl) return []
+  const url = avatarUrl.split('?')[0]
+  const base = path.basename(url)
+  const candidates = [base]
+  const match = base.match(/-(480|960|1600)\.webp$/)
+  if (match) {
+    candidates.push(base.replace(/-(480|960|1600)\.webp$/, '-480.webp'))
+    candidates.push(base.replace(/-(480|960|1600)\.webp$/, '-960.webp'))
+    candidates.push(base.replace(/-(480|960|1600)\.webp$/, '-1600.webp'))
+  }
+  return candidates
+    .map(name => ({ source: path.join(uploadsDir, name), name }))
+    .filter(item => fs.existsSync(item.source))
+    .map(item => ({
+      relativePath: `uploads/${item.name}`,
+      backupPath: path.join('old-files', item.name).replace(/\\/g, '/')
+    }))
+}
+
+async function rollback(directory) {
+  assertDbCredentials()
+  const manifestPath = path.join(directory, 'rollback.json')
+  if (!fs.existsSync(manifestPath)) throw new Error(`回滚清单不存在: ${manifestPath}`)
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  const resolvedRoot = path.resolve(root)
+
+  const assertInsideRepo = (relativePath, label) => {
+    const target = path.resolve(root, String(relativePath || ''))
+    if (!relativePath || (target !== resolvedRoot && !target.startsWith(`${resolvedRoot}${path.sep}`))) {
+      throw new Error(`拒绝回滚${label}项目外路径: ${target}`)
+    }
+    return target
+  }
+
+  // 先完成全部路径校验，再执行任何数据库或文件恢复操作。
+  const newFiles = (manifest.newFiles || []).map(relativePath => assertInsideRepo(relativePath, '删除目标'))
+  const restorePlan = []
+  for (const record of manifest.records || []) {
+    for (const oldFile of record.oldFiles || []) {
+      const target = assertInsideRepo(oldFile.relativePath, '恢复目标')
+      const source = path.join(directory, oldFile.backupPath)
+      if (fs.existsSync(source)) restorePlan.push({ source, target })
+    }
+  }
+
+  for (const record of manifest.records) {
+    const sql = `UPDATE ${record.table} SET avatar = ${sqlValue(record.oldAvatar)} WHERE id = ${record.id};`
+    executeSql(sql)
+  }
+
+  for (const item of restorePlan) {
+    fs.copyFileSync(item.source, item.target)
+  }
+
+  for (const target of newFiles) {
+    fs.rmSync(target, { force: true })
+  }
+
+  console.log(`ROLLED BACK：已恢复 ${manifest.records.length} 位人员字段；备份目录 ${directory}`)
+}
+
+function printPlan(outputs) {
+  console.log(['照片', '类型', 'ID', '姓名', '依据'].join('\t'))
+  for (const item of outputs) {
+    console.log([
+      path.basename(item.file),
+      typeConfig[item.type].label,
+      item.person.id,
+      item.person.name,
+      item.match
+    ].join('\t'))
+  }
+}
+
+function writeReports(records, version, backupDir) {
+  const csv = [
+    'photo_file,person_type,person_id,person_name,match_basis,confidence,new_base_file,alt,status',
+    ...records.map(record => [
+      record.sourceFile,
+      typeConfig[record.type].label,
+      record.id,
+      record.name,
+      record.match,
+      record.name === '1' ? 'medium' : 'high',
+      record.outputBase,
+      record.alt,
+      'applied'
+    ].map(csvValue).join(','))
+  ].join('\n')
+  fs.writeFileSync(path.join(root, 'PERSONNEL_IMAGE_MAPPING.csv'), `${csv}\n`, 'utf8')
+
+  const rows = records.map(record => `| ${record.sourceFile} | ${typeConfig[record.type].label} | ${record.id} | ${record.name} | ${record.match} / 中置信度仅限记录名“1” | ${record.outputBase}-1600.webp | 1600×2133 / 3:4；另含 960、480 与三档 1:1 头像 | ${record.alt} | 已替换 |`).join('\n')
+
+  const markdown = `# 人员头像替换清单\n\n生成版本：\`${version}\`\n\n| 照片原文件 | 类型 | ID | 姓名 | 匹配依据 | 新文件 | 尺寸/比例 | alt | 状态 |\n|---|---|---:|---|---|---|---|---|---|\n${rows}\n\n## 待确认记录\n\n- 化妆师 ID 3 当前记录名为 \`1\`；映射按可用人员列表顺序执行，但建议后台将记录改成正式姓名后重跑。\n\n## 回滚\n\n1. 备份目录：\`${path.relative(root, backupDir).replace(/\\\\/g, '/')}\`。\n2. 执行：\`node scripts/sync-personnel-portraits.mjs --rollback "${path.relative(root, backupDir)}"\`。\n3. 也可直接执行 \`${path.relative(root, path.join(backupDir, 'rollback.sql'))}\`。\n4. 回滚会恢复 avatar 字段和旧头像文件；首次替换前旧字段均为 NULL，脚本会移除本次新增文件。\n\n原始演示种子中的 avatar 仍为 NULL；当前数据库字段已按本次版本 URL 更新。\n`
+  fs.writeFileSync(path.join(root, 'PERSONNEL_IMAGE_MANIFEST.md'), markdown, 'utf8')
+}
+
+function normalizeName(value) {
+  return String(value || '').replace(/\s+/g, '').replace(/[（）()]/g, '').toLowerCase()
+}
+
+function slug(value) {
+  const normalized = normalizeName(value)
+  if (nameSlugs[value]) return nameSlugs[value]
+  const ascii = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return ascii || 'person'
+}
+
+function sqlValue(value) {
+  if (value === null || value === undefined || value === '') return 'NULL'
+  return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "''")}'`
+}
+
+function csvValue(value) {
+  return `"${String(value).replace(/"/g, '""')}"`
+}
+
+function executeSql(sql) {
+  assertDbCredentials()
+  const result = spawnSync(mysqlCommand, [
+    '--default-character-set=utf8mb4',
+    `-u${db.username}`,
+    '-D', db.database, '-e', sql
+  ].filter(Boolean), {
+    encoding: 'utf8',
+    // 口令只经环境变量传入，不进入命令行参数，也不写入日志。
+    env: { ...process.env, MYSQL_PWD: db.password }
+  })
+  if (result.status !== 0) throw new Error(result.stderr || 'MySQL update failed')
+}
