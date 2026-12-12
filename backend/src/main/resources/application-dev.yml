@@ -2,7 +2,8 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/photography_rental?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:123456}
+    # 不提供默认口令：本地请在 .env / 环境变量 / IDE 运行配置中设置 DB_PASSWORD
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis-plus:
@@ -12,7 +13,7 @@ mybatis-plus:
 
 app:
   jwt:
-    # Local convenience only. Production refuses to start with this value.
+    # 仅供本地开发的占位值，不是真实密钥；生产启动会拒绝该值（ProductionConfigurationValidator）
     secret: ${JWT_SECRET:local-dev-only-jwt-secret-change-before-prod-32bytes}
   upload:
     path: ${UPLOAD_DIR:../uploads/}

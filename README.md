@@ -228,7 +228,7 @@ Spring_Photography_Rental/
 | --- | --- | --- |
 | `DB_URL` | 本地 `photography_rental` JDBC 地址 | 必填，明确环境 JDBC 地址 |
 | `DB_USERNAME` | `root` | 必填 |
-| `DB_PASSWORD` | `123456`（仅本地开发便利） | 必填；生产拒绝开发默认值 |
+| `DB_PASSWORD` | **无默认值，必须自行设置** | 必填；生产拒绝开发默认值 |
 | `JWT_SECRET` | 本地开发专用 32 字节示例值 | 必填；至少 32 字节；生产拒绝开发默认值 |
 | `UPLOAD_DIR` | `../uploads/` | 必填；生产必须是绝对目录路径，作为上传文件边界 |
 | `FRONTEND_DIST_DIR` | `../frontend/dist/` | 可选；独立 Nginx 托管前端时不配置 |
@@ -254,22 +254,40 @@ Spring_Photography_Rental/
 cd backend
 $env:FLYWAY_URL = "jdbc:mysql://localhost:3306/photography_rental?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
 $env:FLYWAY_USER = "root"
-$env:FLYWAY_PASSWORD = "123456"
+$env:FLYWAY_PASSWORD = "<your-local-password>"
 mvn -B flyway:migrate
 ```
 
 已有数据库不得直接执行上述命令。先按 [数据库迁移指南](docs/DATABASE_MIGRATION_GUIDE.md) 备份、检查并人工确认 baseline。
 
-### 2. 启动后端
+### 2. 配置环境变量
+
+仓库不包含任何可用凭据，数据库口令必须自行提供。复制模板后按需修改：
+
+```powershell
+Copy-Item .env.example .env
+# 编辑 .env：至少设置 DB_PASSWORD
+```
+
+Spring Boot 不直接读取 `.env`，请在 shell / IDE 运行配置中导出对应变量。PowerShell 示例：
+
+```powershell
+$env:DB_PASSWORD = "your-local-password"
+$env:DB_URL = "jdbc:mysql://localhost:3306/photography_rental?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+```
+
+`JWT_SECRET` 缺省使用开发占位值（仅供本地开箱运行，生产启动会拒绝该值）；需要固定登录态时可自行设置至少 32 字节的密钥。
+
+### 3. 启动后端
 
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
 
-后端默认地址：`http://localhost:8080`。默认 profile 提供本地数据库和开发专用 JWT Secret；如需独立开发库，可用 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖。生产不要使用这些默认值。
+后端默认地址：`http://localhost:8080`。默认 profile 为 `dev`，SQL 日志输出到 stdout；生产必须显式使用 `prod`，并在缺失或不安全配置时会被拒绝启动。
 
-### 3. 启动前端
+### 4. 启动前端
 
 ```powershell
 cd frontend
@@ -277,7 +295,7 @@ npm ci
 npm run dev
 ```
 
-前端默认地址：`http://localhost:5173`
+前端默认地址：`http://localhost:5173`，`/api` 请求由 Vite 代理到后端 `8080`。
 
 ## 构建与测试
 

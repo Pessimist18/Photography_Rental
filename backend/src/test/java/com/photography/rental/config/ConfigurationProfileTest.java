@@ -25,12 +25,14 @@ class ConfigurationProfileTest {
     }
 
     @Test
-    void developmentProfileKeepsLocalConvenienceDefaults() throws IOException {
+    void developmentProfileHasNoDefaultDatabaseCredential() throws IOException {
         PropertySource<?> dev = load("application-dev.yml");
 
-        assertThat(dev.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD:123456}");
+        // 仓库不得携带可用数据库口令：缺省为空，必须由环境变量提供
+        assertThat(dev.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD:}");
         assertThat(dev.getProperty("mybatis-plus.configuration.log-impl"))
                 .isEqualTo("org.apache.ibatis.logging.stdout.StdOutImpl");
+        // JWT 缺省值仅用于本地开箱运行，生产启动会拒绝该占位值
         assertThat(dev.getProperty("app.jwt.secret"))
                 .isEqualTo("${JWT_SECRET:local-dev-only-jwt-secret-change-before-prod-32bytes}");
     }
