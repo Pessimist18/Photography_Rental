@@ -104,6 +104,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { Box, Camera, Clock, Document, Tickets, User } from '@element-plus/icons-vue'
 import { getDashboard } from '@/api'
 import StatusTag from '@/components/StatusTag.vue'
 

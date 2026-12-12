@@ -18,7 +18,7 @@
             v-model="keywordInput"
             placeholder="搜索器材名称"
             clearable
-            prefix-icon="Search"
+            :prefix-icon="Search"
             class="search-input"
             aria-label="搜索器材名称"
             @keyup.enter="commitSearch"
@@ -225,6 +225,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { Search } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getEquipmentList, getCategoryList } from '@/api'
 import AsyncSection from '@/components/AsyncSection.vue'

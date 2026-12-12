@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import ElementPlus from 'unplugin-element-plus/vite'
 import path from 'path'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 模板里的 <el-*> 按需注册并只引入对应样式，不再全量打包 Element Plus
+    Components({ resolvers: [ElementPlusResolver({ directives: true })], dts: false }),
+    // 源码里 import { ElMessage } 这类命令式组件，按需补上它的样式
+    ElementPlus({ useSource: false })
+  ],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src')

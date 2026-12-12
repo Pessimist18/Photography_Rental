@@ -53,7 +53,7 @@
               aria-label="用户名"
               placeholder="用户名"
               autocomplete="username"
-              prefix-icon="User"
+              :prefix-icon="User"
               size="large"
               @keyup.enter="handleLogin"
             />
@@ -65,7 +65,7 @@
               aria-label="密码"
               placeholder="密码"
               autocomplete="current-password"
-              prefix-icon="Lock"
+              :prefix-icon="Lock"
               size="large"
               show-password
               @keyup.enter="handleLogin"
@@ -96,7 +96,7 @@
               aria-label="用户名"
               placeholder="用户名"
               autocomplete="new-username"
-              prefix-icon="User"
+              :prefix-icon="User"
               size="large"
               @keyup.enter="handleRegister"
             />
@@ -108,7 +108,7 @@
               aria-label="密码"
               placeholder="密码"
               autocomplete="new-password"
-              prefix-icon="Lock"
+              :prefix-icon="Lock"
               size="large"
               show-password
             />
@@ -119,7 +119,7 @@
               aria-label="真实姓名"
               placeholder="真实姓名"
               autocomplete="name"
-              prefix-icon="Avatar"
+              :prefix-icon="Avatar"
               size="large"
               @keyup.enter="handleRegister"
             />
@@ -130,7 +130,7 @@
               aria-label="手机号"
               placeholder="手机号"
               autocomplete="tel"
-              prefix-icon="Phone"
+              :prefix-icon="Phone"
               size="large"
               @keyup.enter="handleRegister"
             />
@@ -160,6 +160,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
+import { Avatar, Lock, Phone, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import loginBackgroundDesktop from '@/assets/images/login/login--bg--winter--desktop.webp'
 import loginBackgroundMobile from '@/assets/images/login/login--bg--winter--mobile.webp'
