@@ -284,7 +284,7 @@ const STATUS_TEXT = {
 const works = [
   {
     ...images.homeWorks[0],
-    alt: '白色背景中的定焦镜头特写',
+    alt: '明亮的室内白色摄影棚，柔光箱、反光伞与三脚架上的相机',
     title: '器材研究 · 白色影棚',
     tag: 'Equipment'
   },
@@ -302,13 +302,13 @@ const works = [
   },
   {
     ...images.homeWorks[3],
-    alt: '化妆师为模特上妆的黑白工作照',
+    alt: '化妆师在后台为模特上妆的工作照',
     title: '服务细节 · 后台妆面',
     tag: 'Beauty'
   },
   {
     ...images.homeWorks[4],
-    alt: '深灰影调中的时尚人像作品',
+    alt: '柔和影调中的时尚人像作品',
     title: '时尚小品 · 影调人像',
     tag: 'Editorial'
   }
@@ -316,7 +316,7 @@ const works = [
 
 const portrait = {
   ...images.homePortrait,
-  alt: '黑白人像，安静克制的摄影风格'
+  alt: '柔和自然光下的人像，安静克制的摄影风格'
 }
 
 const services = [
@@ -342,7 +342,7 @@ const services = [
     description: '拍摄前的造型与妆面，交由专业的人完成。',
     to: '/makeup-artists',
     image: images.homeServices.makeup,
-    imageAlt: '化妆师为模特上妆的黑白工作照'
+    imageAlt: '化妆师在后台为模特上妆的工作照'
   }
 ]
 
@@ -406,14 +406,21 @@ loadFeatured()
   height: 100%;
   object-fit: cover;
   object-position: 68% 42%;
-  filter: saturate(0.95) contrast(0.98) brightness(1.02);
 }
 
+/* 只在文字所在的中央区域铺一层柔和的暖白雾光，保留原图四周的暮色与饱和度；
+   小字再叠一圈同色柔光，保证雪地/海面背景上的可读性。 */
 .hero-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(90deg, rgba(242, 240, 234, 0.96) 0%, rgba(242, 240, 234, 0.84) 42%, rgba(242, 240, 234, 0.46) 100%);
+  background: radial-gradient(
+    ellipse 66% 58% at 50% 50%,
+    rgba(242, 240, 234, 0.62) 0%,
+    rgba(242, 240, 234, 0.46) 55%,
+    rgba(242, 240, 234, 0.14) 82%,
+    rgba(242, 240, 234, 0) 100%
+  );
 }
 
 .hero-inner {
@@ -423,6 +430,14 @@ loadFeatured()
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+
+.hero .eyebrow,
+.hero-note,
+.hero-actions .text-link {
+  text-shadow:
+    0 1px 16px rgba(242, 240, 234, 0.95),
+    0 0 2px rgba(242, 240, 234, 0.8);
 }
 
 .hero-title {
@@ -497,7 +512,6 @@ loadFeatured()
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  filter: grayscale(0.85);
   transition: transform 700ms var(--ease);
 }
 
@@ -565,7 +579,6 @@ loadFeatured()
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  filter: grayscale(1);
 }
 
 .services {
@@ -608,7 +621,6 @@ loadFeatured()
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  filter: grayscale(0.82);
 }
 
 .service-body {
@@ -795,72 +807,5 @@ loadFeatured()
   font-size: clamp(28px, 4vw, 44px);
   font-weight: 400;
   line-height: var(--leading-tight);
-}
-
-@media (max-width: 1023px) {
-  .work-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .work-col.center {
-    margin-top: 0;
-    order: -1;
-  }
-
-  .featured-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .process-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .work-grid {
-    grid-template-columns: 1fr;
-    row-gap: var(--space-8);
-  }
-
-  .work-col {
-    gap: var(--space-8);
-  }
-
-  .philosophy-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .philosophy-media {
-    order: -1;
-    max-width: 420px;
-  }
-
-  .service-row {
-  grid-template-columns: 32px 76px minmax(0, 1fr) auto;
-  gap: var(--space-4);
-    min-height: 96px;
-  }
-
-.service-media {
-  width: 76px;
-}
-
-  .service-name {
-    font-size: 18px;
-  }
-
-  .featured-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .process-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-  }
-
-  .featured-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 </style>

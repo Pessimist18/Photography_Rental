@@ -53,14 +53,6 @@
 
         <section class="shop-main">
           <div class="shop-toolbar">
-            <button
-              type="button"
-              class="filter-toggle"
-              data-testid="filter-toggle"
-              @click="drawerOpen = true"
-            >
-              筛选
-            </button>
             <p v-if="!initialLoading" class="result-count" data-testid="result-count">
               共 {{ total }} 件器材
             </p>
@@ -178,48 +170,6 @@
         </section>
       </div>
     </div>
-
-    <transition name="drawer-fade">
-      <div v-if="drawerOpen" class="filter-drawer" role="dialog" aria-label="器材筛选" data-testid="filter-drawer">
-        <div class="drawer-header">
-          <span class="drawer-title">筛选</span>
-          <button type="button" class="text-link plain" data-testid="drawer-close" @click="drawerOpen = false">
-            关闭
-          </button>
-        </div>
-        <div class="drawer-body">
-          <EquipmentFilterPanel
-            :filters="filters"
-            :categories="categoryOptions"
-            :brand-options="brandOptions"
-            :price-bounds="priceBounds"
-            :all-count="allCount"
-            @select-category="selectCategory"
-            @toggle-brand="toggleBrand"
-            @apply-price="applyPrice"
-          />
-        </div>
-        <div class="drawer-footer">
-          <button
-            v-if="hasActiveFilters"
-            type="button"
-            class="drawer-reset"
-            data-testid="drawer-reset"
-            @click="resetFilters"
-          >
-            重置筛选
-          </button>
-          <button
-            type="button"
-            class="drawer-apply"
-            data-testid="drawer-apply"
-            @click="drawerOpen = false"
-          >
-            查看 {{ total }} 件器材
-          </button>
-        </div>
-      </div>
-    </transition>
   </div>
 </template>
 
@@ -252,7 +202,6 @@ const loadError = ref(null)
 const categories = ref([])
 const equipment = ref([])
 const keywordInput = ref('')
-const drawerOpen = ref(false)
 
 const filters = reactive({
   categoryId: null,
@@ -693,19 +642,6 @@ onMounted(() => {
   border-bottom: 1px solid var(--color-line);
 }
 
-.filter-toggle {
-  display: none;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-line);
-  background: transparent;
-  color: var(--color-ink);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-
 .result-count {
   margin: 0;
   color: var(--color-ink-soft);
@@ -904,161 +840,5 @@ onMounted(() => {
 
 .page-size-field {
   flex-shrink: 0;
-}
-
-.filter-drawer {
-  position: fixed;
-  inset: 0;
-  z-index: 210;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg);
-}
-
-.drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.drawer-title {
-  color: var(--color-ink);
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.drawer-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-5) var(--gutter);
-}
-
-.drawer-footer {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--gutter);
-  border-top: 1px solid var(--color-line);
-  background: var(--color-bg);
-}
-
-.drawer-reset,
-.drawer-apply {
-  flex: 1;
-  min-height: 48px;
-  border: 1px solid var(--color-line);
-  background: transparent;
-  color: var(--color-ink);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-
-.drawer-reset:hover {
-  border-color: var(--color-ink);
-}
-
-.drawer-apply {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.drawer-fade-enter-active,
-.drawer-fade-leave-active {
-  transition: opacity 200ms ease;
-}
-
-.drawer-fade-enter-from,
-.drawer-fade-leave-to {
-  opacity: 0;
-}
-
-.text-link.plain::after {
-  transform: none;
-}
-
-@media (max-width: 1199px) {
-  .shop-shell {
-    grid-template-columns: 216px minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-
-  .equipment-grid,
-  .skeleton-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1023px) {
-  .shop-shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .filter-sidebar {
-    display: none;
-  }
-
-  .filter-toggle {
-    display: inline-flex;
-  }
-
-  .equipment-grid,
-  .skeleton-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-4);
-  }
-}
-
-@media (max-width: 767px) {
-  .page-head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .page-search {
-    width: 100%;
-  }
-
-  .search-input {
-    flex: 1;
-    width: auto;
-  }
-
-  .shop-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .result-count {
-    order: 3;
-    width: 100%;
-  }
-
-  .toolbar-controls {
-    margin-left: auto;
-  }
-
-  .pagination-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pagination {
-    justify-content: center;
-  }
-
-  .page-size-field {
-    justify-content: center;
-  }
-}
-
-@media (max-width: 359px) {
-  .equipment-grid,
-  .skeleton-grid {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

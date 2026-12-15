@@ -33,4 +33,14 @@ class OrderStatusRulesTest {
         assertThat(OrderStatusRules.canStartRental("PAID")).isTrue();
         assertThat(OrderStatusRules.canMarkOverdue("RENTING")).isTrue();
     }
+
+    @Test
+    void adminCanForceCompleteRentingAndOverdueOrders() {
+        assertThat(OrderStatusRules.canAdminComplete("RENTING")).isTrue();
+        assertThat(OrderStatusRules.canAdminComplete("OVERDUE")).isTrue();
+        for (String status : new String[]{
+                "PENDING", "PAID", "COMPLETED", "CANCELLED"}) {
+            assertThat(OrderStatusRules.canAdminComplete(status)).isFalse();
+        }
+    }
 }

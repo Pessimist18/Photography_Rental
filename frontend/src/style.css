@@ -186,14 +186,6 @@ canvas {
   background: var(--color-paper);
 }
 
-@media (max-width: 767px) {
-  :root {
-    --gutter: 20px;
-    --page-padding: var(--gutter);
-    --header-height: 64px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

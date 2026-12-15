@@ -9,3 +9,7 @@ export function canCompleteOrder(order) {
 export function canReviewOrder(order) {
   return order?.status === 'PENDING'
 }
+
+export function canAdminCompleteOrder(order) {
+  return order?.status === 'RENTING' || order?.status === 'OVERDUE'
+}

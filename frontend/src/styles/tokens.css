@@ -79,8 +79,6 @@
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --dur: 600ms;
 
-  --breakpoint-mobile: 390px;
-  --breakpoint-tablet: 768px;
   --breakpoint-narrow-desktop: 900px;
   --breakpoint-desktop: 1440px;
 

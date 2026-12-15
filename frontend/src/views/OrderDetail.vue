@@ -6,7 +6,14 @@
           <el-icon><ArrowLeft /></el-icon>
           返回
         </el-button>
-        <StatusTag v-if="detail" :status="detail.status" />
+        <div v-if="detail" class="toolbar-status">
+          <StatusTag :status="detail.status" />
+          <el-button
+            v-if="isAdminOrder && canAdminCompleteOrder(detail)"
+            type="warning"
+            @click="handleAdminComplete"
+          >完成归还</el-button>
+        </div>
       </div>
     </template>
 
@@ -43,7 +50,7 @@
         <div class="section-heading">
           <h2>订单信息</h2>
         </div>
-        <el-descriptions :column="descriptionColumns" border>
+        <el-descriptions :column="3" border>
           <el-descriptions-item label="订单状态">
             <StatusTag :status="detail.status" />
           </el-descriptions-item>
@@ -62,7 +69,7 @@
           <el-descriptions-item label="优惠金额">
             {{ formatMoney(detail.discountAmount) }}
           </el-descriptions-item>
-          <el-descriptions-item label="备注" :span="descriptionColumns">
+          <el-descriptions-item label="备注" :span="3">
             {{ detail.remark || '无' }}
           </el-descriptions-item>
         </el-descriptions>
@@ -72,7 +79,7 @@
         <div class="section-heading">
           <h2>用户信息</h2>
         </div>
-        <el-descriptions :column="descriptionColumns" border>
+        <el-descriptions :column="3" border>
           <el-descriptions-item label="用户名">{{ detail.user.username }}</el-descriptions-item>
           <el-descriptions-item label="真实姓名">{{ detail.user.realName || '未填写' }}</el-descriptions-item>
           <el-descriptions-item label="角色">{{ detail.user.role }}</el-descriptions-item>
@@ -88,7 +95,7 @@
         <div class="section-heading">
           <h2>租赁信息</h2>
         </div>
-        <el-descriptions :column="descriptionColumns" border>
+        <el-descriptions :column="3" border>
           <el-descriptions-item label="开始时间">{{ formatDateTime(detail.startTime) }}</el-descriptions-item>
           <el-descriptions-item label="结束时间">{{ formatDateTime(detail.endTime) }}</el-descriptions-item>
           <el-descriptions-item label="租赁天数">{{ detail.rentalDays ?? '-' }} 天</el-descriptions-item>
@@ -124,11 +131,13 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
-import { getAdminOrderDetail, getOrderDetail } from '@/api'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { adminCompleteOrder, getAdminOrderDetail, getOrderDetail } from '@/api'
 import { getResponseMessage } from '@/api/requestError'
+import { canAdminCompleteOrder } from '@/utils/orderRules'
 import AppPage from '@/components/AppPage.vue'
 import StatusTag from '@/components/StatusTag.vue'
 
@@ -138,10 +147,8 @@ const loading = ref(false)
 const detail = ref(null)
 const errorMessage = ref('')
 const notFound = ref(false)
-const compact = ref(window.innerWidth <= 768)
 
 const isAdminOrder = computed(() => Boolean(route.meta.adminOrder))
-const descriptionColumns = computed(() => compact.value ? 1 : 3)
 
 const ORDER_STATUS = {
   PENDING: '待审核',
@@ -222,17 +229,22 @@ function goBack() {
   router.push(isAdminOrder.value ? '/admin/orders' : '/orders')
 }
 
-function updateCompact() {
-  compact.value = window.innerWidth <= 768
+async function handleAdminComplete() {
+  if (!detail.value) return
+  try {
+    await ElMessageBox.confirm(
+      '确定将该订单标记为已完成归还？关联档期会同步释放。',
+      '完成归还',
+      { type: 'warning', confirmButtonText: '确认归还', cancelButtonText: '取消' }
+    )
+    await adminCompleteOrder(detail.value.id)
+    ElMessage.success('已完成归还')
+    await loadDetail()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    ElMessage.error(getResponseMessage(error, '归还失败'))
+  }
 }
-
-onMounted(() => {
-  window.addEventListener('resize', updateCompact)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateCompact)
-})
 
 watch(
   () => [route.params.id, route.meta.adminOrder],
@@ -247,6 +259,12 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+.toolbar-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .loading-panel,
@@ -346,22 +364,5 @@ watch(
 .section-heading span {
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-}
-
-@media (max-width: 768px) {
-  .detail-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    padding-bottom: var(--space-5);
-  }
-
-  .amount-panel {
-    min-width: 0;
-    text-align: left;
-  }
-
-  .detail-section {
-    padding: var(--space-4) 0 var(--space-5);
-  }
 }
 </style>

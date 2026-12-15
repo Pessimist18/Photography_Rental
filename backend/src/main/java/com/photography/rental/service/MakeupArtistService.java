@@ -63,7 +63,8 @@ public class MakeupArtistService extends ServiceImpl<MakeupArtistMapper, MakeupA
             throw new BusinessException(404, "化妆师不存在");
         }
         if (scheduleMapper.countActivePersonnelSchedules("MAKEUP_ARTIST", id) > 0) {
-            throw new BusinessException(409, "该化妆师存在未完成预约，不能删除");
+            throw new BusinessException(409,
+                    "该化妆师存在未完成预约，请先完成或取消关联的租赁中/已逾期订单");
         }
         this.removeById(id);
     }

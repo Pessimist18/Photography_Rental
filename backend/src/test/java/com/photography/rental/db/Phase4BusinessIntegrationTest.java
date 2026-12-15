@@ -10,6 +10,7 @@ import com.photography.rental.entity.MakeupArtist;
 import com.photography.rental.entity.Order;
 import com.photography.rental.entity.OrderItem;
 import com.photography.rental.entity.Photographer;
+import com.photography.rental.entity.Schedule;
 import com.photography.rental.entity.User;
 import com.photography.rental.mapper.EquipmentMapper;
 import com.photography.rental.mapper.MakeupArtistMapper;
@@ -356,6 +357,63 @@ class Phase4BusinessIntegrationTest {
     }
 
     @Test
+    void adminCanForceCompleteOverdueOrderAndReleaseSchedule() {
+        MakeupArtist makeupArtist = makeupArtist("Overdue Makeup");
+        User owner = user("overdue_owner");
+        Order order = insertOrder(owner.getId(), OrderStatusRules.OVERDUE);
+        Schedule schedule = scheduleService.createSchedule(
+                ResourceType.MAKEUP_ARTIST, makeupArtist.getId(), 1,
+                order.getId(), START, END);
+        scheduleService.activateSchedule(schedule.getId());
+
+        assertThat(scheduleStatus(schedule.getId())).isEqualTo("ACTIVE");
+        assertThatThrownBy(() -> makeupArtistService.delete(makeupArtist.getId()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("未完成预约");
+
+        orderService.adminCompleteOrder(order.getId());
+
+        assertThat(orderStatus(order.getId())).isEqualTo(OrderStatusRules.COMPLETED);
+        assertThat(scheduleStatus(schedule.getId())).isEqualTo("COMPLETED");
+        makeupArtistService.delete(makeupArtist.getId());
+        assertThat(deletedFlag("makeup_artist", makeupArtist.getId())).isEqualTo(1);
+    }
+
+    @Test
+    void adminForceCompleteRejectsOrdersThatAreNotRentingOrOverdue() {
+        User owner = user("not_completable_owner");
+        Order pending = insertOrder(owner.getId(), OrderStatusRules.PENDING);
+        Order completed = insertOrder(owner.getId(), OrderStatusRules.COMPLETED);
+
+        assertThatThrownBy(() -> orderService.adminCompleteOrder(pending.getId()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("只有租赁中或已逾期订单");
+        assertThatThrownBy(() -> orderService.adminCompleteOrder(completed.getId()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("只有租赁中或已逾期订单");
+        assertThat(orderStatus(pending.getId())).isEqualTo(OrderStatusRules.PENDING);
+    }
+
+    @Test
+    void staleScheduleOnTerminalOrderDoesNotBlockPersonnelDeletion() {
+        MakeupArtist completedArtist = makeupArtist("Stale Completed Makeup");
+        MakeupArtist cancelledArtist = makeupArtist("Stale Cancelled Makeup");
+        User owner = user("stale_owner");
+        Order completed = insertOrder(owner.getId(), OrderStatusRules.COMPLETED);
+        Order cancelled = insertOrder(owner.getId(), OrderStatusRules.CANCELLED);
+        scheduleService.createSchedule(ResourceType.MAKEUP_ARTIST,
+                completedArtist.getId(), 1, completed.getId(), START, END);
+        scheduleService.createSchedule(ResourceType.MAKEUP_ARTIST,
+                cancelledArtist.getId(), 1, cancelled.getId(), START, END);
+
+        makeupArtistService.delete(completedArtist.getId());
+        makeupArtistService.delete(cancelledArtist.getId());
+
+        assertThat(deletedFlag("makeup_artist", completedArtist.getId())).isEqualTo(1);
+        assertThat(deletedFlag("makeup_artist", cancelledArtist.getId())).isEqualTo(1);
+    }
+
+    @Test
     void unreferencedPersonnelIsLogicallyDeletedAndHiddenFromActiveQueries() {
         Photographer photographer = photographer("Free Photographer");
         MakeupArtist makeupArtist = makeupArtist("Free Makeup");
@@ -581,6 +639,16 @@ class Phase4BusinessIntegrationTest {
                 Integer.class,
                 id
         );
+    }
+
+    private String orderStatus(Long orderId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT status FROM `order` WHERE id = ?", String.class, orderId);
+    }
+
+    private String scheduleStatus(Long scheduleId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT status FROM schedule WHERE id = ?", String.class, scheduleId);
     }
 
     private void cleanIsolatedSchema() {

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.photography.rental.common.BusinessException;
 import com.photography.rental.dto.EquipmentCreateRequest;
+import com.photography.rental.dto.EquipmentDailyAvailability;
 import com.photography.rental.dto.EquipmentUpdateRequest;
 import com.photography.rental.entity.Equipment;
 import com.photography.rental.entity.Category;
@@ -17,8 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +36,7 @@ public class EquipmentService extends ServiceImpl<EquipmentMapper, Equipment> {
 
     private static final Set<String> VALID_STATUSES = Set.of("ON_SALE", "OFF_SALE", "MAINTENANCE");
     private static final int DEFAULT_AVAILABILITY_DAYS = 7;
+    private static final int MAX_DAILY_AVAILABILITY_DAYS = 62;
 
     private final ScheduleMapper scheduleMapper;
     private final CategoryService categoryService;
@@ -269,6 +274,71 @@ public class EquipmentService extends ServiceImpl<EquipmentMapper, Equipment> {
             peak = Math.max(peak, running);
         }
         return peak;
+    }
+
+    /**
+     * 按自然日返回 [startDate, endDate] 内每天的可用量。
+     * 每一天按半开区间 [d 00:00, d+1 00:00) 求峰值占用，并复用 peakOccupiedQuantity。
+     */
+    public List<EquipmentDailyAvailability> getDailyAvailability(
+            Long id, LocalDate startDate, LocalDate endDate) {
+        validateAvailabilityRange(startDate, endDate);
+        Equipment equipment = getById(id);
+        if (equipment == null) {
+            throw new BusinessException(404, "器材不存在");
+        }
+        if (!"ON_SALE".equals(equipment.getStatus())) {
+            throw new BusinessException(400, "器材当前不可预约");
+        }
+        LocalDateTime rangeStart = startDate.atStartOfDay();
+        LocalDateTime rangeEnd = endDate.plusDays(1).atStartOfDay();
+        List<Schedule> periods = scheduleMapper
+                .selectEquipmentCapacityPeriodsBetween(id, rangeStart, rangeEnd);
+        return buildDailyAvailability(equipment, startDate, endDate, periods);
+    }
+
+    private void validateAvailabilityRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            throw new BusinessException(400, "请提供开始日期与结束日期");
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new BusinessException(400, "结束日期不能早于开始日期");
+        }
+        if (ChronoUnit.DAYS.between(startDate, endDate) + 1 > MAX_DAILY_AVAILABILITY_DAYS) {
+            throw new BusinessException(400, "查询日期跨度不能超过 " + MAX_DAILY_AVAILABILITY_DAYS + " 天");
+        }
+    }
+
+    List<EquipmentDailyAvailability> buildDailyAvailability(
+            Equipment equipment,
+            LocalDate startDate,
+            LocalDate endDate,
+            List<Schedule> periods) {
+        int capacity = resolveCapacity(equipment);
+        List<Schedule> safePeriods = periods == null ? List.of() : periods;
+        List<EquipmentDailyAvailability> result = new ArrayList<>();
+        for (LocalDate day = startDate; !day.isAfter(endDate); day = day.plusDays(1)) {
+            LocalDateTime dayStart = day.atStartOfDay();
+            LocalDateTime dayEnd = day.plusDays(1).atStartOfDay();
+            List<Schedule> overlapping = safePeriods.stream()
+                    .filter(period -> period.getStartTime() != null && period.getEndTime() != null)
+                    .filter(period -> period.getStartTime().isBefore(dayEnd)
+                            && period.getEndTime().isAfter(dayStart))
+                    .toList();
+            long peak = peakOccupiedQuantity(overlapping, dayStart, dayEnd);
+            int available = (int) Math.max(0L, capacity - peak);
+            String status;
+            if (available <= 0) {
+                status = "UNAVAILABLE";
+            } else if (available >= capacity) {
+                status = "AVAILABLE";
+            } else {
+                status = "PARTIAL";
+            }
+            result.add(new EquipmentDailyAvailability(
+                    day.format(DateTimeFormatter.ISO_LOCAL_DATE), capacity, available, status));
+        }
+        return result;
     }
 
     private void validateCategory(Long categoryId) {

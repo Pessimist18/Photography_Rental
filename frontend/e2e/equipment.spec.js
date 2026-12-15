@@ -200,24 +200,4 @@ test.describe('器材商城', () => {
     await expect(page).toHaveURL(/\/equipment$/)
     await expect(page.getByRole('checkbox', { name: 'Canon' })).not.toBeChecked()
   })
-
-  test('移动端通过抽屉完成筛选且无横向溢出', async ({ page }) => {
-    await installEquipmentMocks(page)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/equipment')
-
-    await expect(page.getByTestId('filter-toggle')).toBeVisible()
-    await expect(page.locator('[data-testid="equipment-card"]')).toHaveCount(12)
-
-    await page.getByTestId('filter-toggle').click()
-    const drawer = page.getByTestId('filter-drawer')
-    await expect(drawer).toBeVisible()
-    await drawer.getByRole('checkbox', { name: 'Sony' }).check()
-    await page.getByTestId('drawer-apply').click()
-
-    await expect(page.getByTestId('result-count')).toHaveText('共 10 件器材')
-    await expect(page).toHaveURL(/brands=Sony/)
-    await expect(drawer).toBeHidden()
-    await expectNoHorizontalOverflow(page)
-  })
 })

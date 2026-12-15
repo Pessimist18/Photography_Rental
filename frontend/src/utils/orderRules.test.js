@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {
   canCancelOrder,
   canCompleteOrder,
-  canReviewOrder
+  canReviewOrder,
+  canAdminCompleteOrder
 } from './orderRules.js'
 
 test('user cancellation matches backend rule and only allows pending orders', () => {
@@ -22,4 +23,12 @@ test('return action is limited to renting and overdue orders', () => {
 test('admin review actions are limited to pending orders', () => {
   assert.equal(canReviewOrder({ status: 'PENDING' }), true)
   assert.equal(canReviewOrder({ status: 'PAID' }), false)
+})
+
+test('admin force-complete action is limited to renting and overdue orders', () => {
+  assert.equal(canAdminCompleteOrder({ status: 'RENTING' }), true)
+  assert.equal(canAdminCompleteOrder({ status: 'OVERDUE' }), true)
+  for (const status of ['PENDING', 'PAID', 'COMPLETED', 'CANCELLED']) {
+    assert.equal(canAdminCompleteOrder({ status }), false)
+  }
 })

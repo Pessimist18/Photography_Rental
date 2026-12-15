@@ -70,73 +70,9 @@
           </el-dropdown>
 
           <router-link v-else to="/login" class="nav-link">登录</router-link>
-
-          <button
-            type="button"
-            class="menu-toggle"
-            aria-label="打开导航菜单"
-            :aria-expanded="mobileOpen ? 'true' : 'false'"
-            @click="mobileOpen = true"
-          >
-            菜单
-          </button>
         </nav>
       </div>
     </header>
-
-    <transition name="menu-fade">
-      <div v-if="mobileOpen" class="mobile-menu" role="dialog" aria-label="导航菜单">
-        <div class="mobile-menu-header">
-          <span class="wordmark small">SPRING</span>
-          <button type="button" class="text-link plain" @click="mobileOpen = false">
-            关闭
-          </button>
-        </div>
-
-        <nav class="mobile-nav" aria-label="移动端导航">
-          <router-link
-            v-for="item in primaryNavigation"
-            :key="item.path"
-            :to="item.path"
-            class="mobile-link"
-            :class="{ active: isActive(item.path) }"
-          >
-            {{ item.label }}
-          </router-link>
-          <router-link
-            v-if="userStore.isLogin"
-            to="/orders"
-            class="mobile-link"
-            :class="{ active: isActive('/orders') }"
-          >
-            我的订单
-          </router-link>
-        </nav>
-
-        <template v-if="userStore.isAdmin">
-          <p class="mobile-group-label">管理后台</p>
-          <nav class="mobile-nav compact" aria-label="管理后台导航">
-            <router-link
-              v-for="item in adminNavigation"
-              :key="item.path"
-              :to="item.path"
-              class="mobile-link compact"
-            >
-              {{ item.label }}
-            </router-link>
-          </nav>
-        </template>
-
-        <div class="mobile-menu-footer">
-          <template v-if="userStore.isLogin">
-            <button type="button" class="text-link" @click="handleLogout">退出登录</button>
-          </template>
-          <router-link v-else to="/login" class="text-link">登录</router-link>
-          <p class="contact-line">hello@springphoto.cn</p>
-          <p class="contact-line">周一至周日 09:00 - 19:00</p>
-        </div>
-      </div>
-    </transition>
 
     <main id="main-content" class="main-content">
       <router-view v-slot="{ Component }">
@@ -183,7 +119,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { ElMessageBox } from 'element-plus'
@@ -191,7 +127,6 @@ import { ElMessageBox } from 'element-plus'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const mobileOpen = ref(false)
 const scrolled = ref(false)
 
 const primaryNavigation = [
@@ -230,7 +165,6 @@ function handleUserCommand(command) {
 }
 
 function handleLogout() {
-  mobileOpen.value = false
   ElMessageBox.confirm('确定要退出登录吗？', '提示', { type: 'warning' })
     .then(() => {
       userStore.logout()
@@ -243,14 +177,6 @@ function handleScroll() {
   scrolled.value = window.scrollY > 24
 }
 
-watch(() => route.fullPath, () => {
-  mobileOpen.value = false
-})
-
-watch(mobileOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
-})
-
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
@@ -258,7 +184,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll)
-  document.body.style.overflow = ''
 })
 </script>
 
@@ -389,101 +314,10 @@ onBeforeUnmount(() => {
   color: var(--color-muted);
 }
 
-.menu-toggle {
-  display: none;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-}
-
 .main-content {
   flex: 1 1 auto;
   min-width: 0;
   padding-top: var(--header-height);
-}
-
-.mobile-menu {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-6) var(--gutter);
-  background: var(--color-bg);
-  overflow-y: auto;
-}
-
-.mobile-menu-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--header-height);
-}
-
-.text-link.plain::after {
-  transform: none;
-}
-
-.mobile-nav {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--space-8);
-}
-
-.mobile-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink);
-  font-size: clamp(22px, 6vw, 32px);
-  font-weight: 400;
-  text-decoration: none;
-  transition: padding-left 400ms var(--ease);
-}
-
-.mobile-link:hover,
-.mobile-link.active {
-  padding-left: var(--space-3);
-}
-
-.mobile-link.compact {
-  min-height: 52px;
-  font-size: 16px;
-}
-
-.mobile-group-label {
-  margin: var(--space-8) 0 0;
-  color: var(--color-muted);
-  font-size: 11px;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-
-.mobile-nav.compact {
-  margin-top: var(--space-3);
-}
-
-.mobile-menu-footer {
-  margin-top: auto;
-  padding-top: var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.contact-line {
-  color: var(--color-muted);
-  font-size: 13px;
-  letter-spacing: 0.04em;
 }
 
 .site-footer {
@@ -566,49 +400,5 @@ onBeforeUnmount(() => {
 .route-fade-enter-from,
 .route-fade-leave-to {
   opacity: 0;
-}
-
-.menu-fade-enter-active,
-.menu-fade-leave-active {
-  transition: opacity 200ms ease;
-}
-
-.menu-fade-enter-from,
-.menu-fade-leave-to {
-  opacity: 0;
-}
-
-@media (max-width: 1023px) {
-  .nav-left {
-    display: none;
-  }
-
-  .header-inner {
-    grid-template-columns: auto 1fr auto;
-  }
-
-  .wordmark {
-    justify-self: start;
-  }
-}
-
-@media (max-width: 767px) {
-  .admin-menu,
-  .user-menu {
-    display: none;
-  }
-
-  .menu-toggle {
-    display: inline-flex;
-  }
-
-  .wordmark-sub {
-    display: none;
-  }
-
-  .footer-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-  }
 }
 </style>

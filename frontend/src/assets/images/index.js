@@ -1,3 +1,5 @@
+import { findPersonnelPortfolioSetMeta } from '@/utils/personnelPortfolioSets'
+
 const modules = import.meta.glob(
   './{home,misc}/*.webp',
   { eager: true, import: 'default', query: '?url' }
@@ -9,6 +11,11 @@ Object.assign(
     './personnel/personnel--{photographer,makeup-artist}--*.webp',
     { eager: true, import: 'default', query: '?url' }
   )
+)
+
+Object.assign(
+  modules,
+  import.meta.glob('./portfolio/*.webp', { eager: true, import: 'default', query: '?url' })
 )
 
 const IMAGE_VERSION = '20261210-220000'
@@ -28,6 +35,23 @@ function media(folder, name, width, height, sizes = [480, 960, 1600], version = 
     width,
     height
   }
+}
+
+// 专属作品集的素材只有单文件（无 -480/-960/-1600 多尺寸），不能复用按尺寸拼路径的 media()。
+function fixedMedia(folder, name, width, height) {
+  const url = modules[`./${folder}/${name}.webp`]
+  if (typeof url !== 'string' || !url) return null
+  return { src: url, srcset: '', sizes: '', width, height }
+}
+
+// 已登记的摄影师/化妆师返回整组专属作品集；未登记、或登记的文件有任何一张缺失，都返回 null 让上层回退通用池。
+export function getPersonnelPortfolioSet(resourceType, person) {
+  const meta = findPersonnelPortfolioSetMeta(resourceType, person)
+  if (!meta) return null
+  const hero = fixedMedia('portfolio', meta.hero.file, meta.hero.width, meta.hero.height)
+  const tiles = meta.tiles.map(tile => fixedMedia('portfolio', tile.file, tile.width, tile.height))
+  if (!hero || tiles.length !== 6 || tiles.some(tile => !tile)) return null
+  return { key: meta.key, hero, tiles }
 }
 
 function uploadedEquipmentMedia(equipmentId, slug, portrait = false) {

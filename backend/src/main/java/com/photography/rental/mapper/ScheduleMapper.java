@@ -65,9 +65,16 @@ public interface ScheduleMapper extends BaseMapper<Schedule> {
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime);
 
-    @Select("SELECT COUNT(1) FROM schedule " +
-            "WHERE resource_type = #{resourceType} AND resource_id = #{resourceId} " +
-            "AND status IN ('BOOKED', 'ACTIVE')")
+    /**
+     * 人员删除前校验：仅统计仍会占用人员的有效档期。
+     * 关联订单已是 COMPLETED / CANCELLED 的历史档期（即使状态因旧数据未同步）
+     * 不再阻止删除；租赁中/已逾期/待审核等订单仍视为未完成预约。
+     */
+    @Select("SELECT COUNT(1) FROM schedule s " +
+            "LEFT JOIN `order` o ON o.id = s.order_id " +
+            "WHERE s.resource_type = #{resourceType} AND s.resource_id = #{resourceId} " +
+            "AND s.status IN ('BOOKED', 'ACTIVE') " +
+            "AND (o.id IS NULL OR o.status NOT IN ('COMPLETED', 'CANCELLED'))")
     long countActivePersonnelSchedules(
             @Param("resourceType") String resourceType,
             @Param("resourceId") Long resourceId

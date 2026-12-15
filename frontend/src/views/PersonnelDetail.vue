@@ -13,114 +13,148 @@
       loading-label="正在加载服务详情"
       @retry="loadData"
     >
-      <div class="detail-layout">
-        <section class="portrait-panel">
-          <div class="portrait-frame">
-            <ResourceImage
-              :images="person.avatar"
-              :alt="`${config.label} ${person.name}`"
-              :variant="config.resourceType === 'MAKEUP_ARTIST' ? 'makeup' : 'photographer'"
-              :resource="{ resourceType: config.resourceType, id: person.id }"
-              ratio="4 / 5"
-              priority
-            />
+      <template #loading>
+        <div class="detail-skeleton" aria-hidden="true">
+          <div class="skeleton-masthead">
+            <div class="skeleton-bar skeleton-eyebrow"></div>
+            <div class="skeleton-bar skeleton-name"></div>
+            <div class="skeleton-bar skeleton-line skeleton-line--wide"></div>
+            <div class="skeleton-bar skeleton-line skeleton-line--narrow"></div>
           </div>
-          <p class="portrait-role">{{ config.label }}</p>
+          <div class="skeleton-portfolio-label"></div>
+          <PersonnelPortfolio skeleton />
+        </div>
+      </template>
+
+      <div class="personnel-detail">
+        <header class="masthead">
+          <p class="eyebrow masthead-eyebrow">{{ mastheadEyebrow }}</p>
+          <h1 class="person-name" :class="nameClasses">{{ displayName }}</h1>
+          <p class="description">{{ descriptionText }}</p>
+          <div class="masthead-meta">
+            <span v-if="showDailyPrice" class="meta-price">
+              <PriceDisplay :value="person.dailyPrice" unit="/天" size="sm" />
+            </span>
+            <span v-if="depositValue > 0" class="meta-deposit numeric">
+              服务押金 ¥{{ formatAmount(person.deposit) }}
+            </span>
+            <StatusTag :status="person.status" />
+          </div>
+        </header>
+
+        <section class="portfolio-section" aria-label="作品选辑">
+          <p class="eyebrow portfolio-eyebrow">PORTFOLIO · 作品选辑</p>
+          <PersonnelPortfolio :person="person" :resource-type="config.resourceType" />
         </section>
 
-        <section class="info-panel">
-          <p class="eyebrow">专业服务</p>
-          <h1 class="person-name">{{ person.name }}</h1>
-          <p class="description">{{ person.description || `专业${config.label}服务` }}</p>
-
-          <dl class="service-facts">
-            <div class="fact-row">
-              <dt>日服务费</dt>
-              <dd><PriceDisplay :value="person.dailyPrice" unit="/天" size="md" /></dd>
-            </div>
-            <div class="fact-row">
-              <dt>服务押金</dt>
-              <dd><PriceDisplay :value="person.deposit" size="md" /></dd>
-            </div>
-            <div class="fact-row">
-              <dt>预约状态</dt>
-              <dd><StatusTag :status="person.status" /></dd>
-            </div>
-            <div class="fact-row">
-              <dt>预约规则</dt>
-              <dd>单一档期</dd>
-            </div>
-          </dl>
-
-          <section class="work-section" aria-label="服务现场">
-            <div class="section-heading">
-              <h2>服务现场</h2>
-            </div>
-            <div class="work-grid">
-              <ResourceImage
-                v-for="(work, index) in workImages"
-                :key="work.src || index"
-                :images="work.src"
-                :alt="work.alt"
-                :variant="config.resourceType === 'MAKEUP_ARTIST' ? 'makeup' : 'photographer'"
-                :resource="{ resourceType: config.resourceType, id: person.id }"
-                ratio="4 / 5"
-              />
-            </div>
-          </section>
-
-          <div class="booking-section">
-            <div class="section-heading">
-              <h2>预约档期</h2>
-              <span v-if="estimatedAmount !== null" class="estimate numeric">
-                预计 ¥{{ formatPrice(estimatedAmount) }}
-              </span>
+        <section class="service-section">
+          <div class="service-grid">
+            <div class="service-info">
+              <p class="eyebrow">SERVICE</p>
+              <h2 class="block-title">服务信息</h2>
+              <dl class="service-facts">
+                <div class="fact-row">
+                  <dt>日服务费</dt>
+                  <dd><PriceDisplay :value="person.dailyPrice" unit="/天" size="md" /></dd>
+                </div>
+                <div class="fact-row">
+                  <dt>服务押金</dt>
+                  <dd>
+                    <PriceDisplay v-if="depositValue > 0" :value="person.deposit" size="md" />
+                    <span v-else>免押金</span>
+                  </dd>
+                </div>
+                <div class="fact-row">
+                  <dt>预约规则</dt>
+                  <dd>单一档期</dd>
+                </div>
+                <div class="fact-row">
+                  <dt>预约状态</dt>
+                  <dd><StatusTag :status="person.status" /></dd>
+                </div>
+              </dl>
+              <p class="service-note">按自然日计费，单一档期独占；提交后由管理员审核。</p>
             </div>
 
-            <el-form :model="form" label-position="top" class="booking-form">
-              <div class="date-grid">
-                <el-form-item label="开始时间">
-                  <el-date-picker
-                    v-model="form.startTime"
-                    type="datetime"
-                    placeholder="选择开始时间"
-                    format="YYYY-MM-DD HH:mm"
-                    value-format="YYYY-MM-DD HH:mm:ss"
-                    :disabled-date="disablePastDate"
-                    class="full-width"
-                  />
-                </el-form-item>
-                <el-form-item label="结束时间">
-                  <el-date-picker
-                    v-model="form.endTime"
-                    type="datetime"
-                    placeholder="选择结束时间"
-                    format="YYYY-MM-DD HH:mm"
-                    value-format="YYYY-MM-DD HH:mm:ss"
-                    :disabled-date="disablePastDate"
-                    class="full-width"
-                  />
-                </el-form-item>
+            <div class="booking-panel">
+              <div class="booking-head">
+                <h2 class="block-title">预约档期</h2>
+                <span class="booking-mode">单一档期</span>
               </div>
-              <el-form-item label="备注">
-                <el-input
-                  v-model="form.remark"
-                  type="textarea"
-                  placeholder="选填"
-                  :rows="3"
-                />
-              </el-form-item>
-              <el-button
-                type="primary"
-                size="large"
-                :loading="submitting"
-                :disabled="person.status !== 'AVAILABLE'"
-                class="submit-button"
-                @click="handleCreateOrder"
-              >
-                提交预约
-              </el-button>
-            </el-form>
+
+              <div class="booking-summary">
+                <template v-if="summary">
+                  <div class="summary-main">
+                    <p class="summary-days">共 {{ summary.days }} 天</p>
+                    <p class="summary-total numeric">¥{{ formatAmount(summary.total) }}</p>
+                    <p class="summary-caption">预计费用（含押金）</p>
+                  </div>
+                  <dl class="summary-breakdown">
+                    <div class="summary-row">
+                      <dt>服务费</dt>
+                      <dd class="numeric">¥{{ formatAmount(summary.serviceFee) }}</dd>
+                    </div>
+                    <div class="summary-row">
+                      <dt>押金</dt>
+                      <dd class="numeric">¥{{ formatAmount(summary.deposit) }}</dd>
+                    </div>
+                    <div class="summary-row summary-row--total">
+                      <dt>合计（含押金）</dt>
+                      <dd class="numeric">¥{{ formatAmount(summary.total) }}</dd>
+                    </div>
+                  </dl>
+                </template>
+                <p v-else class="summary-empty">{{ summaryHint }}</p>
+              </div>
+
+              <el-form :model="form" label-position="top" class="booking-form">
+                <div class="date-grid">
+                  <el-form-item label="开始时间">
+                    <el-date-picker
+                      v-model="form.startTime"
+                      type="datetime"
+                      placeholder="选择开始时间"
+                      format="YYYY-MM-DD HH:mm"
+                      value-format="YYYY-MM-DD HH:mm:ss"
+                      :disabled-date="disablePastDate"
+                      class="full-width"
+                    />
+                  </el-form-item>
+                  <el-form-item label="结束时间">
+                    <el-date-picker
+                      v-model="form.endTime"
+                      type="datetime"
+                      placeholder="选择结束时间"
+                      format="YYYY-MM-DD HH:mm"
+                      value-format="YYYY-MM-DD HH:mm:ss"
+                      :disabled-date="disablePastDate"
+                      class="full-width"
+                    />
+                  </el-form-item>
+                </div>
+                <el-form-item label="备注">
+                  <el-input
+                    v-model="form.remark"
+                    type="textarea"
+                    placeholder="选填"
+                    :rows="3"
+                    maxlength="200"
+                    show-word-limit
+                  />
+                </el-form-item>
+                <el-button
+                  type="primary"
+                  size="large"
+                  :loading="submitting"
+                  :disabled="!isAvailable"
+                  class="submit-button"
+                  @click="handleCreateOrder"
+                >
+                  提交预约
+                </el-button>
+              </el-form>
+              <p v-if="!isAvailable" class="booking-hint">该{{ config.label }}当前不可预约</p>
+            </div>
           </div>
         </section>
       </div>
@@ -135,13 +169,13 @@ import { createOrder } from '@/api'
 import { getResponseMessage, shouldShowError } from '@/api/requestError'
 import { useUserStore } from '@/store/user'
 import { getPersonnelConfig } from '@/utils/personnel'
+import { formatAmount, roundMoney } from '@/utils/rentalCalendar'
 import { ElMessage } from 'element-plus'
 import AppPage from '@/components/AppPage.vue'
 import AsyncSection from '@/components/AsyncSection.vue'
-import ResourceImage from '@/components/ResourceImage.vue'
-import { getPersonnelFallback, parseImageList } from '@/assets/images'
 import PriceDisplay from '@/components/PriceDisplay.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import PersonnelPortfolio from '@/components/PersonnelPortfolio.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -152,22 +186,34 @@ const submitting = ref(false)
 const person = ref({})
 const loadError = ref(null)
 
-const workImages = computed(() => {
-  const uploadedWorks = parseImageList(person.value.works)
-  if (uploadedWorks.length) {
-    return uploadedWorks.slice(0, 2).map((src, index) => ({
-      src,
-      alt: `${person.value.name}的服务现场 ${index + 1}`
-    }))
-  }
-  const fallback = getPersonnelFallback(config.value.resourceType, 'work', person.value.id)
-  return [{
-    ...fallback,
-    alt: config.value.resourceType === 'MAKEUP_ARTIST'
-      ? '化妆师为模特上妆的黑白工作照'
-      : `${config.label}现场工作照`
-  }]
+const isMakeup = computed(() => config.value.resourceType === 'MAKEUP_ARTIST')
+const mastheadEyebrow = computed(() => (
+  `${config.value.label} · ${isMakeup.value ? 'MAKEUP ARTIST' : 'PHOTOGRAPHER'}`
+))
+
+const personName = computed(() => String(person.value.name || '').trim())
+const displayName = computed(() => personName.value || config.value.label)
+const isLatinName = computed(() => /^[\x20-\x7E]+$/.test(personName.value))
+const nameClasses = computed(() => ({
+  'person-name--latin': isLatinName.value,
+  'person-name--cjk': !isLatinName.value,
+  'is-long': personName.value.length > 8
+}))
+
+const descriptionText = computed(() => (
+  String(person.value.description || '').trim() || `专业${config.value.label}服务`
+))
+
+const dailyPriceValue = computed(() => {
+  const value = Number(person.value.dailyPrice)
+  return Number.isFinite(value) && value > 0 ? value : 0
 })
+const showDailyPrice = computed(() => dailyPriceValue.value > 0)
+const depositValue = computed(() => {
+  const value = Number(person.value.deposit)
+  return Number.isFinite(value) && value > 0 ? value : 0
+})
+const isAvailable = computed(() => person.value.status === 'AVAILABLE')
 
 const form = reactive({
   startTime: null,
@@ -175,6 +221,7 @@ const form = reactive({
   remark: ''
 })
 
+// 天数口径与后端一致：结束与开始的自然日差 + 1。
 const estimatedDays = computed(() => {
   if (!form.startTime || !form.endTime) return 0
   const start = new Date(form.startTime)
@@ -183,14 +230,19 @@ const estimatedDays = computed(() => {
   return Math.floor((end - start) / 86400000) + 1
 })
 
-const estimatedAmount = computed(() => {
-  if (!estimatedDays.value) return null
-  return estimatedDays.value * Number(person.value.dailyPrice || 0)
+const summary = computed(() => {
+  const days = estimatedDays.value
+  if (!days || !showDailyPrice.value) return null
+  const serviceFee = roundMoney(dailyPriceValue.value * days)
+  const deposit = roundMoney(depositValue.value)
+  return {
+    days,
+    serviceFee,
+    deposit,
+    total: roundMoney(serviceFee + deposit)
+  }
 })
-
-function formatPrice(value) {
-  return Number(value || 0).toFixed(2)
-}
+const summaryHint = '选择起止时间后显示预计费用'
 
 function disablePastDate(date) {
   const today = new Date()
@@ -278,61 +330,128 @@ onMounted(loadData)
   color: var(--color-ink);
 }
 
-.detail-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
-  gap: clamp(40px, 6vw, 96px);
-  align-items: start;
-}
-
-.portrait-panel {
+.personnel-detail {
   min-width: 0;
 }
 
-.portrait-frame {
-  overflow: hidden;
-  border-radius: 999px 999px 0 0;
-  background: var(--color-surface-deep);
-}
-
-.portrait-frame :deep(img) {
-  filter: grayscale(0.85);
-}
-
-.portrait-role {
-  margin: var(--space-3) 0 0;
-  color: var(--color-muted);
-  font-size: 11px;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+.masthead {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-top: clamp(16px, 3vw, 40px);
   text-align: center;
 }
 
-.info-panel {
-  min-width: 0;
-}
-
-.eyebrow {
-  margin: 0;
+.masthead-eyebrow {
+  text-align: center;
 }
 
 .person-name {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-5) 0 0;
   color: var(--color-ink);
-  font-size: clamp(26px, 3.2vw, 38px);
-  font-weight: 400;
-  line-height: var(--leading-tight);
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 0.95;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.person-name--latin {
+  font-size: clamp(56px, 8.6vw, 116px);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.person-name--cjk {
+  font-family: var(--font-display), "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: clamp(44px, 6.8vw, 92px);
+  letter-spacing: 0.12em;
+}
+
+.person-name.is-long.person-name--latin {
+  font-size: clamp(40px, 6vw, 84px);
+}
+
+.person-name.is-long.person-name--cjk {
+  font-size: clamp(32px, 4.8vw, 68px);
 }
 
 .description {
-  margin: var(--space-4) 0 0;
+  max-width: 56ch;
+  margin: var(--space-5) auto 0;
   color: var(--color-ink-soft);
   font-size: 15px;
   line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.meta-deposit {
+  letter-spacing: 0.02em;
+}
+
+.portfolio-section {
+  margin-top: clamp(40px, 5.5vw, 72px);
+}
+
+.portfolio-eyebrow {
+  max-width: 1120px;
+  margin: 0 auto var(--space-4);
+  text-align: left;
+}
+
+.skeleton-portfolio-label {
+  max-width: 1120px;
+  margin: 0 auto var(--space-4);
+}
+
+.skeleton-portfolio-label::before {
+  content: "";
+  display: block;
+  width: 132px;
+  height: 10px;
+  background: var(--color-surface-deep);
+}
+
+.service-section {
+  margin-top: clamp(64px, 8vw, 112px);
+  padding-top: clamp(32px, 4vw, 56px);
+  border-top: 1px solid var(--color-line);
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
+.service-info,
+.booking-panel {
+  min-width: 0;
+}
+
+.block-title {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
 }
 
 .service-facts {
-  margin: var(--space-8) 0;
+  margin: var(--space-6) 0 0;
   border-top: 1px solid var(--color-line);
 }
 
@@ -355,52 +474,112 @@ onMounted(loadData)
   font-size: 14px;
 }
 
-.booking-section {
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-line);
+.service-note {
+  margin: var(--space-5) 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.8;
 }
 
-.work-section {
-  margin-top: var(--space-8);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-line);
-}
-
-.work-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.section-heading {
+.booking-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
-.section-heading h2 {
+.booking-head .block-title {
   margin: 0;
-  color: var(--color-ink);
-  font-size: 16px;
-  font-weight: 500;
+}
+
+.booking-mode {
+  color: var(--color-muted);
+  font-size: 11px;
+  letter-spacing: var(--tracking-wide);
+}
+
+.booking-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.summary-main {
+  min-width: 0;
+}
+
+.summary-days {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
-.estimate {
+.summary-total {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink);
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.summary-caption {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  letter-spacing: var(--tracking-wide);
+}
+
+.summary-breakdown {
+  min-width: 200px;
+  margin: 0;
+}
+
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 2px 0;
+  font-size: 12px;
+}
+
+.summary-row dt {
+  color: var(--color-muted);
+}
+
+.summary-row dd {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.summary-row--total {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.summary-row--total dt {
+  color: var(--color-ink);
+}
+
+.summary-row--total dd {
   color: var(--color-ink);
   font-size: 14px;
+  font-weight: 500;
 }
 
-.booking-form {
-  max-width: 680px;
-}
-
-@media (max-width: 680px) {
-  .work-grid {
-    grid-template-columns: 1fr;
-  }
+.summary-empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 .date-grid {
@@ -414,27 +593,53 @@ onMounted(loadData)
 }
 
 .submit-button {
+  width: 100%;
   min-width: 220px;
 }
 
-@media (max-width: 900px) {
-  .detail-layout {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-  }
-
-  .portrait-panel {
-    max-width: 420px;
-  }
+.booking-hint {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
 }
 
-@media (max-width: 680px) {
-  .date-grid {
-    grid-template-columns: 1fr;
-  }
+.detail-skeleton {
+  width: 100%;
+  min-width: 0;
+}
 
-  .submit-button {
-    width: 100%;
-  }
+.skeleton-masthead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: clamp(16px, 3vw, 40px);
+  margin-bottom: clamp(40px, 5.5vw, 72px);
+}
+
+.skeleton-bar {
+  background: var(--color-surface-deep);
+}
+
+.skeleton-eyebrow {
+  width: 80px;
+  height: 10px;
+}
+
+.skeleton-name {
+  width: min(520px, 60%);
+  height: clamp(56px, 8vw, 96px);
+}
+
+.skeleton-line {
+  height: 12px;
+}
+
+.skeleton-line--wide {
+  width: 50%;
+}
+
+.skeleton-line--narrow {
+  width: 36%;
 }
 </style>

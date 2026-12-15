@@ -104,16 +104,4 @@ defineProps({
 .app-page-footer {
   margin-top: var(--space-8);
 }
-
-@media (max-width: 767px) {
-  .app-page-header,
-  .app-page-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .app-page-actions {
-    justify-content: flex-start;
-  }
-}
 </style>

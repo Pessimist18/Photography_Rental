@@ -619,21 +619,4 @@ onMounted(async () => {
 .dialog-alert {
   margin-bottom: var(--space-5);
 }
-
-@media (max-width: 768px) {
-  .toolbar,
-  .search-group,
-  .action-group {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .search-input {
-    width: 100%;
-  }
-
-  .pagination {
-    justify-content: center;
-  }
-}
 </style>

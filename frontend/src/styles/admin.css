@@ -139,14 +139,3 @@
   color: var(--color-muted);
   font-size: 13px;
 }
-
-@media (max-width: 767px) {
-  .admin-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .pagination-bar {
-    justify-content: center;
-  }
-}

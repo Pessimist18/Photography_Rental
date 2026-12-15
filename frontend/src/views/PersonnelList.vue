@@ -171,7 +171,6 @@ onMounted(loadData)
 }
 
 .portrait-wrap :deep(img) {
-  filter: grayscale(0.6);
   transition: transform 700ms var(--ease);
 }
 
@@ -234,23 +233,5 @@ onMounted(loadData)
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-@media (max-width: 1023px) {
-  .personnel-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .search-box,
-  .search-input {
-    width: 100%;
-  }
-
-  .personnel-grid {
-    grid-template-columns: 1fr;
-    row-gap: var(--space-8);
-  }
 }
 </style>

@@ -38,7 +38,7 @@
         <el-table-column label="结束时间" min-width="155">
           <template #default="{ row }">{{ row.endTime?.slice(0,16) }}</template>
         </el-table-column>
-        <el-table-column label="操作" min-width="210" fixed="right">
+        <el-table-column label="操作" min-width="280" fixed="right">
           <template #default="{ row }">
             <el-button
               size="small"
@@ -57,7 +57,13 @@
               type="danger"
               @click="handleReject(row.id)"
             >拒绝</el-button>
-            <span v-if="!canReviewOrder(row)" class="empty-action">—</span>
+            <el-button
+              v-if="canAdminCompleteOrder(row)"
+              size="small"
+              type="warning"
+              @click="handleComplete(row.id)"
+            >完成归还</el-button>
+            <span v-if="!canReviewOrder(row) && !canAdminCompleteOrder(row)" class="empty-action">—</span>
           </template>
         </el-table-column>
       </el-table>
@@ -81,9 +87,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getAdminOrderList, approveOrder, rejectOrder } from '@/api'
+import { getAdminOrderList, approveOrder, rejectOrder, adminCompleteOrder } from '@/api'
 import { getResponseMessage, shouldShowError } from '@/api/requestError'
-import { canReviewOrder } from '@/utils/orderRules'
+import { canReviewOrder, canAdminCompleteOrder } from '@/utils/orderRules'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/components/StatusTag.vue'
 
@@ -154,6 +160,24 @@ async function handleReject(id) {
     if (e === 'cancel' || e === 'close') return
     if (shouldShowError(e)) {
       ElMessage.error(getResponseMessage(e, '拒绝失败'))
+    }
+  }
+}
+
+async function handleComplete(id) {
+  try {
+    await ElMessageBox.confirm(
+      '确定将该订单标记为已完成归还？关联档期会同步释放。',
+      '完成归还',
+      { type: 'warning', confirmButtonText: '确认归还', cancelButtonText: '取消' }
+    )
+    await adminCompleteOrder(id)
+    ElMessage.success('已完成归还')
+    await loadData()
+  } catch (e) {
+    if (e === 'cancel' || e === 'close') return
+    if (shouldShowError(e)) {
+      ElMessage.error(getResponseMessage(e, '归还失败'))
     }
   }
 }

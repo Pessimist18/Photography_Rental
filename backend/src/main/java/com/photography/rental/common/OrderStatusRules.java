@@ -35,6 +35,14 @@ public final class OrderStatusRules {
         return RENTING.equals(status) || OVERDUE.equals(status);
     }
 
+    /**
+     * 管理员强制归还/完成：可直接结束仍在租用或已逾期的订单，
+     * 用于用户长期未归还时释放人员与器材档期。
+     */
+    public static boolean canAdminComplete(String status) {
+        return RENTING.equals(status) || OVERDUE.equals(status);
+    }
+
     public static boolean canStartRental(String status) {
         return PAID.equals(status);
     }

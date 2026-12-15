@@ -304,10 +304,32 @@ public class OrderService extends ServiceImpl<OrderMapper, Order> {
             throw new BusinessException(409, "当前状态不允许归还");
         }
         transitionOrder(orderId, order.getStatus(), OrderStatusRules.COMPLETED);
+        completeSchedules(orderId);
+    }
 
+    /**
+     * 管理员强制归还/完成：不校验订单归属，直接结束租赁中或已逾期订单，
+     * 并把关联档期同步置为 COMPLETED 以释放人员与器材占用。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void adminCompleteOrder(Long orderId) {
+        Order order = orderMapper.selectByIdForUpdate(orderId);
+        if (order == null) throw new BusinessException(404, "订单不存在");
+        if (!OrderStatusRules.canAdminComplete(order.getStatus())) {
+            throw new BusinessException(409, "只有租赁中或已逾期订单可以完成归还");
+        }
+        transitionOrder(orderId, order.getStatus(), OrderStatusRules.COMPLETED);
+        completeSchedules(orderId);
+    }
+
+    private void completeSchedules(Long orderId) {
         List<Schedule> schedules = scheduleService.list(
                 new LambdaQueryWrapper<Schedule>().eq(Schedule::getOrderId, orderId));
-        for (Schedule s : schedules) scheduleService.completeSchedule(s.getId());
+        for (Schedule schedule : schedules) {
+            if ("BOOKED".equals(schedule.getStatus()) || "ACTIVE".equals(schedule.getStatus())) {
+                scheduleService.completeSchedule(schedule.getId());
+            }
+        }
     }
 
     /** Admin 审批通过 */

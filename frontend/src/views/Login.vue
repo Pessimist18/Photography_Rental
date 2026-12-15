@@ -8,35 +8,19 @@
       as="image"
       type="image/webp"
       fetchpriority="high"
-      media="(min-width: 768px)"
     />
-    <link
-      rel="preload"
-      :href="loginBackgroundMobile"
-      as="image"
-      type="image/webp"
-      media="(max-width: 767px)"
-    />
-      <picture v-if="!backgroundFailed" class="login-media" aria-hidden="true">
-      <source
-        media="(max-width: 767px)"
-        :srcset="loginBackgroundMobile"
-        type="image/webp"
-        width="1080"
-        height="1920"
-      />
       <img
-        class="login-media-image"
-        :src="loginBackgroundDesktop"
-        alt=""
-        aria-hidden="true"
-        width="2400"
-        height="1350"
-        fetchpriority="high"
-        decoding="async"
-        @error="backgroundFailed = true"
-      />
-    </picture>
+      v-if="!backgroundFailed"
+      class="login-media login-media-image"
+      :src="loginBackgroundDesktop"
+      alt=""
+      aria-hidden="true"
+      width="2400"
+      height="1350"
+      fetchpriority="high"
+      decoding="async"
+      @error="backgroundFailed = true"
+    />
       <div v-if="!backgroundFailed" class="login-scrim" aria-hidden="true"></div>
       <div v-if="!backgroundFailed" class="login-film" aria-hidden="true"></div>
 
@@ -163,7 +147,6 @@ import { useUserStore } from '@/store/user'
 import { Avatar, Lock, Phone, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import loginBackgroundDesktop from '@/assets/images/login/login--bg--winter--desktop.webp'
-import loginBackgroundMobile from '@/assets/images/login/login--bg--winter--mobile.webp'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -441,33 +424,6 @@ async function handleRegister() {
 .form-footer :deep(.el-link:hover) {
   color: var(--color-ink);
   opacity: 0.88;
-}
-
-@media (max-width: 767px) {
-  .login-page {
-    --login-letterbox-height: clamp(16px, 4vh, 32px);
-  }
-
-  .login-media-image {
-    object-position: 50% 52%;
-  }
-
-  .login-panel {
-    max-height: calc(100% - 16px);
-    padding: 32px 24px;
-  }
-
-  .login-tagline {
-    margin-bottom: var(--space-8);
-  }
-
-  .form-title {
-    margin-bottom: var(--space-4);
-  }
-
-  .login-form-block :deep(.el-form-item) {
-    margin-bottom: 16px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

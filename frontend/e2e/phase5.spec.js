@@ -172,6 +172,29 @@ async function installApiMocks(page) {
       return fulfillJson(route, envelope(state.equipment))
     }
 
+    if (method === 'GET' && /^\/equipment\/\d+\/availability$/.test(path)) {
+      const startDate = url.searchParams.get('startDate')
+      const endDate = url.searchParams.get('endDate')
+      const days = []
+      if (startDate && endDate) {
+        const cursor = new Date(`${startDate}T00:00:00`)
+        const last = new Date(`${endDate}T00:00:00`)
+        while (cursor <= last) {
+          const year = cursor.getFullYear()
+          const month = String(cursor.getMonth() + 1).padStart(2, '0')
+          const day = String(cursor.getDate()).padStart(2, '0')
+          days.push({
+            date: `${year}-${month}-${day}`,
+            capacity: 3,
+            available: 3,
+            status: 'AVAILABLE'
+          })
+          cursor.setDate(cursor.getDate() + 1)
+        }
+      }
+      return fulfillJson(route, envelope(days))
+    }
+
     if (method === 'GET' && /^\/equipment\/\d+$/.test(path)) {
       return fulfillJson(route, envelope(state.equipment[0]))
     }
@@ -360,6 +383,37 @@ test('普通用户可以从器材详情创建订单并进入订单列表', async
     { resourceType: 'EQUIPMENT', resourceId: 1, quantity: 1 }
   ])
   await expect(page.getByText('ORD-20261209-0002')).toBeVisible()
+})
+
+test('普通用户可以通过日历选择区间后预约', async ({ page }) => {
+  await seedSession(page, 'USER')
+  const state = await installApiMocks(page)
+  await page.goto('/equipment/1')
+
+  await expect(page.getByRole('heading', { name: '测试相机' })).toBeVisible()
+  const monthLabel = page.locator('.calendar-month')
+  await expect(monthLabel).toBeVisible()
+  for (let step = 0; step < 24; step += 1) {
+    const text = (await monthLabel.textContent())?.trim() || ''
+    if (text === '2026 年 12 月') break
+    await page.getByRole('button', { name: '下个月' }).click()
+  }
+  await expect(monthLabel).toHaveText('2026 年 12 月')
+
+  await page.locator('[data-date="2026-12-20"]').click()
+  await page.locator('[data-date="2026-12-22"]').click()
+  await expect(page.getByText('共 3 天')).toBeVisible()
+  await expect(page.getByPlaceholder('选择开始时间')).toHaveValue('2026-12-20 09:00:00')
+  await expect(page.getByPlaceholder('选择结束时间')).toHaveValue('2026-12-22 18:00:00')
+
+  await page.getByRole('button', { name: '立即预约' }).click()
+  await expect(page).toHaveURL(/\/orders$/)
+  await expect.poll(() => state.createOrderCalls.length).toBe(1)
+  expect(state.createOrderCalls[0]).toMatchObject({
+    startTime: '2026-12-20 09:00:00',
+    endTime: '2026-12-22 18:00:00',
+    items: [{ resourceType: 'EQUIPMENT', resourceId: 1, quantity: 1 }]
+  })
 })
 
 test('普通用户可以查看订单详情和下单快照', async ({ page }) => {

@@ -165,6 +165,13 @@ public class AdminController {
         return Result.success();
     }
 
+    /** 管理员强制归还：完成租赁中/已逾期订单并同步释放档期 */
+    @PutMapping("/orders/complete/{id}")
+    public Result<Void> completeOrder(@PathVariable Long id) {
+        orderService.adminCompleteOrder(id);
+        return Result.success();
+    }
+
     /** 用户分页列表 */
     @GetMapping("/users/list")
     public Result<PageResult<User>> userList(

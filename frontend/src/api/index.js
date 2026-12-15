@@ -13,6 +13,7 @@ export const getCategoryList = () => request.get('/categories/list')
 // ============ 器材接口 ============
 export const getEquipmentList = params => request.get('/equipment/list', { params })
 export const getEquipmentDetail = (id, params) => request.get(`/equipment/${id}`, { params })
+export const getEquipmentAvailability = (id, params) => request.get(`/equipment/${id}/availability`, { params })
 
 // ============ 人员服务接口 ============
 export const getPhotographerList = params => request.get('/photographers/list', { params })
@@ -50,6 +51,7 @@ export const getAdminOrderList = params => request.get('/admin/orders/list', { p
 export const getAdminUserList = params => request.get('/admin/users/list', { params })
 export const approveOrder = id => request.put(`/admin/orders/approve/${id}`)
 export const rejectOrder = id => request.put(`/admin/orders/reject/${id}`)
+export const adminCompleteOrder = id => request.put(`/admin/orders/complete/${id}`)
 export const getAdminOrderDetail = id => request.get(`/admin/orders/${id}`)
 
 // ============ 图表接口 ============

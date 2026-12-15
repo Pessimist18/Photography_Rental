@@ -430,40 +430,4 @@ onMounted(loadData)
 .full-width {
   width: 100%;
 }
-
-@media (max-width: 900px) {
-  .toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .toolbar-actions {
-    flex-wrap: wrap;
-  }
-
-  .search-input {
-    width: min(100%, 300px);
-  }
-}
-
-@media (max-width: 640px) {
-  .toolbar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .search-input {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .pagination {
-    justify-content: center;
-  }
-}
 </style>
