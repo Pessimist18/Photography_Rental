@@ -40,7 +40,10 @@
 
         <section class="info-panel">
           <p class="eyebrow">{{ brandLine }}</p>
-          <h1 class="equipment-title">{{ equipment.name }}</h1>
+          <div class="title-row">
+            <h1 class="equipment-title">{{ equipment.name }}</h1>
+            <FavoriteButton :equipment-id="equipment.id" class="title-favorite" />
+          </div>
 
           <div class="price-row">
             <PriceDisplay :value="equipment.dailyPrice" unit="/天" size="lg" />
@@ -227,6 +230,7 @@ import AsyncSection from '@/components/AsyncSection.vue'
 import ResourceImage from '@/components/ResourceImage.vue'
 import PriceDisplay from '@/components/PriceDisplay.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import FavoriteButton from '@/components/FavoriteButton.vue'
 import EquipmentGallery from '@/components/EquipmentGallery.vue'
 import BookingCalendar from '@/components/BookingCalendar.vue'
 import { parseImageList } from '@/assets/images'
@@ -593,6 +597,21 @@ watch(() => form.remark, () => {
 
 .eyebrow {
   margin: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title-favorite {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin-top: var(--space-3);
 }
 
 .equipment-title {

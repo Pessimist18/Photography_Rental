@@ -74,13 +74,14 @@
 
     <div class="table-card">
       <div class="table-header">
-        <span class="card-title">最近订单</span>
+        <span class="card-title">订单列表</span>
       </div>
       <el-table :data="data.recentOrders" border stripe class="admin-table">
-        <el-table-column prop="orderNo" label="订单号" min-width="200">
-          <template #default="{ row }">
-            {{ row.orderNo || '#' + row.id }}
-          </template>
+        <el-table-column label="类型" min-width="90">
+          <template #default="{ row }">{{ getOrderResourceTypesText(row) }}</template>
+        </el-table-column>
+        <el-table-column label="名称" min-width="180">
+          <template #default="{ row }">{{ getOrderResourceNamesText(row) }}</template>
         </el-table-column>
         <el-table-column prop="userId" label="用户ID" min-width="80" />
         <el-table-column prop="actualAmount" label="含押金应付" min-width="120">
@@ -107,6 +108,7 @@ import { ref, onMounted } from 'vue'
 import { Box, Camera, Clock, Document, Tickets, User } from '@element-plus/icons-vue'
 import { getDashboard } from '@/api'
 import StatusTag from '@/components/StatusTag.vue'
+import { getOrderResourceNamesText, getOrderResourceTypesText } from '@/utils/orderRules'
 
 const loading = ref(true)
 const data = ref({ totalEquipment: 0, totalOrders: 0, totalUsers: 0, pendingOrders: 0, recentOrders: [] })

@@ -1,7 +1,6 @@
 package com.photography.rental.config;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.photography.rental.common.JwtAuthenticationFilter;
 import com.photography.rental.common.JwtUtils;
 import com.photography.rental.common.GlobalExceptionHandler;
@@ -30,7 +29,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -86,7 +88,7 @@ class SecurityIntegrationTest {
         when(orderService.count(any(Wrapper.class))).thenReturn(1L);
         when(equipmentService.count()).thenReturn(1L);
         when(userService.count()).thenReturn(1L);
-        when(orderService.page(any(Page.class), any(Wrapper.class))).thenReturn(new Page<>());
+        when(orderService.getRecentOrders(anyInt())).thenReturn(List.of());
     }
 
     @Test

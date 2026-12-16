@@ -4,7 +4,10 @@ import {
   canCancelOrder,
   canCompleteOrder,
   canReviewOrder,
-  canAdminCompleteOrder
+  canAdminCompleteOrder,
+  getOrderResources,
+  getOrderResourceTypesText,
+  getOrderResourceNamesText
 } from './orderRules.js'
 
 test('user cancellation matches backend rule and only allows pending orders', () => {
@@ -31,4 +34,30 @@ test('admin force-complete action is limited to renting and overdue orders', () 
   for (const status of ['PENDING', 'PAID', 'COMPLETED', 'CANCELLED']) {
     assert.equal(canAdminCompleteOrder({ status }), false)
   }
+})
+
+test('order resource helpers read all resources and map type labels', () => {
+  const order = {
+    resources: [
+      { resourceType: 'EQUIPMENT', resourceName: '测试相机' },
+      { resourceType: 'PHOTOGRAPHER', resourceName: '林一' },
+      { resourceType: 'EQUIPMENT', resourceName: '测试镜头' }
+    ]
+  }
+  assert.deepEqual(getOrderResources(order), order.resources)
+  assert.equal(getOrderResourceTypesText(order), '器材 / 摄影师')
+  assert.equal(getOrderResourceNamesText(order), '测试相机、林一、测试镜头')
+})
+
+test('order resource helpers fall back to primary fields and dash when empty', () => {
+  assert.equal(
+    getOrderResourceTypesText({ primaryResourceType: 'MAKEUP_ARTIST', primaryResourceName: '苏禾' }),
+    '化妆师'
+  )
+  assert.equal(
+    getOrderResourceNamesText({ primaryResourceType: 'MAKEUP_ARTIST', primaryResourceName: '苏禾' }),
+    '苏禾'
+  )
+  assert.equal(getOrderResourceTypesText({}), '—')
+  assert.equal(getOrderResourceNamesText({}), '—')
 })

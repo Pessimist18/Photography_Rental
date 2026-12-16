@@ -9,6 +9,7 @@
         ratio="4 / 3"
         fit="contain"
       />
+      <FavoriteButton :equipment-id="item.id" class="card-favorite" />
     </div>
 
     <div class="card-body">
@@ -35,6 +36,7 @@
 import { computed } from 'vue'
 import ResourceImage from '@/components/ResourceImage.vue'
 import PriceDisplay from '@/components/PriceDisplay.vue'
+import FavoriteButton from '@/components/FavoriteButton.vue'
 
 const props = defineProps({
   item: {
@@ -81,9 +83,17 @@ function formatAmount(value) {
 }
 
 .card-media {
+  position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--color-line);
   background-color: #ffffff;
+}
+
+.card-favorite {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
 }
 
 .card-body {

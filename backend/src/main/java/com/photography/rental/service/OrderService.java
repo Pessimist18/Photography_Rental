@@ -357,23 +357,74 @@ public class OrderService extends ServiceImpl<OrderMapper, Order> {
 
     /** 后台订单分页列表 */
     public Page<Order> getAdminPage(String status, int page, int size) {
-        int currentPage = Math.max(1, page);
-        int pageSize = Math.min(Math.max(1, size), 100);
-        String orderStatus = status == null || status.isBlank() ? null : status.trim();
-        return this.page(new Page<>(currentPage, pageSize), new LambdaQueryWrapper<Order>()
-                .eq(orderStatus != null, Order::getStatus, orderStatus)
-                .orderByDesc(Order::getCreatedAt));
+        return getOrderPage(null, status, page, size);
     }
 
     /** 获取用户订单分页列表 */
     public Page<Order> getUserOrders(Long userId, String status, int page, int size) {
+        return getOrderPage(userId, status, page, size);
+    }
+
+    /** 后台看板订单列表：与后台订单列表相同的类型、名称排序 */
+    public List<Order> getRecentOrders(int limit) {
+        int pageSize = Math.min(Math.max(1, limit), 100);
+        Page<Order> page = new Page<>(1, pageSize, false);
+        orderMapper.selectOrderPage(page, null, null);
+        fillResourceSummaries(page.getRecords());
+        return page.getRecords();
+    }
+
+    private Page<Order> getOrderPage(Long userId, String status, int page, int size) {
         int currentPage = Math.max(1, page);
         int pageSize = Math.min(Math.max(1, size), 100);
         String orderStatus = status == null || status.isBlank() ? null : status.trim();
-        return this.page(new Page<>(currentPage, pageSize), new LambdaQueryWrapper<Order>()
-                .eq(Order::getUserId, userId)
-                .eq(orderStatus != null, Order::getStatus, orderStatus)
-                .orderByDesc(Order::getCreatedAt));
+        Page<Order> pageResult = new Page<>(currentPage, pageSize);
+        orderMapper.selectOrderPage(pageResult, userId, orderStatus);
+        fillResourceSummaries(pageResult.getRecords());
+        return pageResult;
+    }
+
+    /** 补充列表展示所需的资源摘要，订单本身与明细均为快照读取 */
+    private void fillResourceSummaries(List<Order> orders) {
+        if (orders == null || orders.isEmpty()) {
+            return;
+        }
+        List<Long> orderIds = orders.stream()
+                .map(Order::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, List<OrderItem>> itemsByOrder = new HashMap<>();
+        if (!orderIds.isEmpty()) {
+            List<OrderItem> items = orderItemService.list(new LambdaQueryWrapper<OrderItem>()
+                    .in(OrderItem::getOrderId, orderIds)
+                    .orderByAsc(OrderItem::getId));
+            for (OrderItem item : items) {
+                itemsByOrder.computeIfAbsent(item.getOrderId(), key -> new ArrayList<>()).add(item);
+            }
+        }
+        for (Order order : orders) {
+            List<Order.ResourceSummary> resources = itemsByOrder
+                    .getOrDefault(order.getId(), List.of())
+                    .stream()
+                    .map(item -> new Order.ResourceSummary(
+                            item.getResourceType(), resolveResourceName(item)))
+                    .toList();
+            order.setResources(resources);
+            if (!resources.isEmpty()) {
+                order.setPrimaryResourceType(resources.get(0).getResourceType());
+                order.setPrimaryResourceName(resources.get(0).getResourceName());
+            }
+        }
+    }
+
+    private String resolveResourceName(OrderItem item) {
+        if (item.getResourceName() != null && !item.getResourceName().isBlank()) {
+            return item.getResourceName();
+        }
+        if (item.getEquipmentName() != null && !item.getEquipmentName().isBlank()) {
+            return item.getEquipmentName();
+        }
+        return "";
     }
 
     /**

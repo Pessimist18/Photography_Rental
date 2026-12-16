@@ -108,11 +108,11 @@
           <span>{{ detail.items?.length || 0 }} 项</span>
         </div>
         <el-table v-if="detail.items?.length" :data="detail.items" border>
-          <el-table-column prop="resourceType" label="资源类型" min-width="120">
+          <el-table-column prop="resourceType" label="类型" min-width="120">
             <template #default="{ row }">{{ resourceTypeText(row.resourceType) }}</template>
           </el-table-column>
-          <el-table-column prop="resourceNameSnapshot" label="资源名称（下单快照）" min-width="200" />
-          <el-table-column prop="resourceId" label="资源 ID" min-width="100" />
+          <el-table-column prop="resourceNameSnapshot" label="名称（下单快照）" min-width="200" />
+          <el-table-column prop="resourceId" label="ID" min-width="100" />
           <el-table-column label="日单价（快照）" min-width="135">
             <template #default="{ row }">{{ formatMoney(row.dailyPriceSnapshot) }}</template>
           </el-table-column>

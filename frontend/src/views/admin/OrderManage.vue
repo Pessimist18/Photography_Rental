@@ -16,29 +16,34 @@
 
     <div class="table-card" v-loading="loading">
       <el-table :data="list" border class="admin-table">
-        <el-table-column prop="orderNo" label="订单号" min-width="200" />
-        <el-table-column prop="userId" label="用户ID" min-width="80" />
-        <el-table-column label="总金额" min-width="100">
+        <el-table-column label="类型" min-width="74">
+          <template #default="{ row }">{{ getOrderResourceTypesText(row) }}</template>
+        </el-table-column>
+        <el-table-column label="名称" min-width="140">
+          <template #default="{ row }">{{ getOrderResourceNamesText(row) }}</template>
+        </el-table-column>
+        <el-table-column prop="userId" label="用户ID" min-width="64" />
+        <el-table-column label="总金额" min-width="84">
           <template #default="{ row }">¥{{ row.totalAmount }}</template>
         </el-table-column>
-        <el-table-column label="押金" min-width="100">
+        <el-table-column label="押金" min-width="84">
           <template #default="{ row }">¥{{ row.depositAmount }}</template>
         </el-table-column>
-        <el-table-column label="含押金应付" min-width="120">
+        <el-table-column label="含押金应付" min-width="96">
           <template #default="{ row }">¥{{ row.actualAmount }}</template>
         </el-table-column>
-        <el-table-column label="状态" min-width="100">
+        <el-table-column label="状态" min-width="84">
           <template #default="{ row }">
             <StatusTag :status="row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="开始时间" min-width="155">
+        <el-table-column label="开始时间" min-width="150">
           <template #default="{ row }">{{ row.startTime?.slice(0,16) }}</template>
         </el-table-column>
-        <el-table-column label="结束时间" min-width="155">
+        <el-table-column label="结束时间" min-width="150">
           <template #default="{ row }">{{ row.endTime?.slice(0,16) }}</template>
         </el-table-column>
-        <el-table-column label="操作" min-width="280" fixed="right">
+        <el-table-column label="操作" min-width="196" fixed="right">
           <template #default="{ row }">
             <el-button
               size="small"
@@ -89,7 +94,12 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getAdminOrderList, approveOrder, rejectOrder, adminCompleteOrder } from '@/api'
 import { getResponseMessage, shouldShowError } from '@/api/requestError'
-import { canReviewOrder, canAdminCompleteOrder } from '@/utils/orderRules'
+import {
+  canReviewOrder,
+  canAdminCompleteOrder,
+  getOrderResourceNamesText,
+  getOrderResourceTypesText
+} from '@/utils/orderRules'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/components/StatusTag.vue'
 

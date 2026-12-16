@@ -1,5 +1,5 @@
 <template>
-  <span class="status-tag" :class="`status-tag--${tone}`">
+  <span class="status-tag" :class="[`status-tag--${tone}`, { 'status-tag--pill': pill }]">
     {{ label }}
   </span>
 </template>
@@ -15,6 +15,11 @@ const props = defineProps({
   label: {
     type: String,
     default: ''
+  },
+  // 可选胶囊底色（订单列表等偏看板的场景）；默认保持纯文字样式不影响既有页面
+  pill: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -77,6 +82,52 @@ const tone = computed(() => resolved.value.tone)
 }
 
 .status-tag--neutral {
+  color: var(--color-muted);
+}
+
+/* Pill variant: soft semantic tint on paper, zero radius to stay on-theme */
+.status-tag--pill {
+  padding: 3px 10px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-deep);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.status-tag--pill.status-tag--success {
+  border-color: transparent;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.status-tag--pill.status-tag--warning {
+  border-color: transparent;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.status-tag--pill.status-tag--danger {
+  border-color: transparent;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.status-tag--pill.status-tag--info {
+  border-color: transparent;
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.status-tag--pill.status-tag--primary {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-ink);
+}
+
+.status-tag--pill.status-tag--neutral {
+  border-color: var(--color-line);
+  background: transparent;
   color: var(--color-muted);
 }
 </style>

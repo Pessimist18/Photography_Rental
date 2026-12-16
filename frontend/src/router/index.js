@@ -59,7 +59,7 @@ const routes = [
         path: 'orders',
         name: 'Orders',
         component: () => import('@/views/Orders.vue'),
-        meta: { title: '我的订单', requiresAuth: true }
+        meta: { title: '账户中心', requiresAuth: true }
       },
       {
         path: 'orders/:id',

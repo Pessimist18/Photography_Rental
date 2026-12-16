@@ -15,7 +15,7 @@
 
 | 器材详情与预约 | 管理后台看板 |
 | --- | --- |
-| <img src="docs/screenshots/03-equipment-detail.webp" width="100%" alt="器材详情：白底产品图、库存与预约表单"> | <img src="docs/screenshots/04-admin-dashboard.webp" width="100%" alt="管理后台看板：统计卡片与最近订单"> |
+| <img src="docs/screenshots/03-equipment-detail.webp" width="100%" alt="器材详情：白底产品图、库存与预约表单"> | <img src="docs/screenshots/04-admin-dashboard.webp" width="100%" alt="管理后台看板：统计卡片与订单列表"> |
 
 | 器材管理 | 订单管理 |
 | --- | --- |
@@ -65,7 +65,7 @@
 
 ### 管理端
 
-- 数据看板：器材数、订单数、用户数、待审核订单数、最近订单
+- 数据看板：器材数、订单数、用户数、待审核订单数、订单列表（按资源类型、名称排序）
 - 器材管理：新增、基础信息编辑、分类绑定、价格和押金维护、上架 / 下架 / 维修状态切换、图片上传
 - 器材库存容量调整：先读取 `BOOKED / ACTIVE` 档期的并发占用峰值；新容量低于峰值时拒绝，并在器材行锁下执行，避免和下单竞态
 - 分类管理：新增、编辑、删除；分类仍被器材引用时拒绝删除，不会级联删除器材
@@ -409,7 +409,7 @@ npm run test:e2e
 
 | 页面 | 路由 |
 | --- | --- |
-| 我的订单 / 订单详情 | `/orders`、`/orders/:id` |
+| 账户中心（我的订单 / 收藏 / 收货地址 / 账户资料） / 订单详情 | `/orders`、`/orders/:id` |
 | 管理端订单 / 订单详情 | `/admin/orders`、`/admin/orders/:id` |
 | 摄影师列表 / 详情 | `/photographers`、`/photographers/:id` |
 | 化妆师列表 / 详情 | `/makeup-artists`、`/makeup-artists/:id` |

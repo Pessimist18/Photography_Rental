@@ -44,9 +44,7 @@ public class AdminController {
         data.put("pendingOrders", orderService.count(
                 new LambdaQueryWrapper<Order>().eq(Order::getStatus, "PENDING")));
 
-        Page<Order> recentOrders = orderService.page(new Page<>(1, 10),
-                new LambdaQueryWrapper<Order>().orderByDesc(Order::getCreatedAt));
-        data.put("recentOrders", recentOrders.getRecords());
+        data.put("recentOrders", orderService.getRecentOrders(10));
         return Result.success(data);
     }
 

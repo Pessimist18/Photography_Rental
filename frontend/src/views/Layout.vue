@@ -26,7 +26,7 @@
             class="nav-link"
             :class="{ active: isActive('/orders') }"
           >
-            我的订单
+            账户中心
           </router-link>
 
           <el-dropdown
@@ -100,7 +100,7 @@
           <nav class="footer-column" aria-label="信息">
             <p class="footer-label">信息</p>
             <router-link to="/home" class="footer-link">首页</router-link>
-            <router-link v-if="userStore.isLogin" to="/orders" class="footer-link">我的订单</router-link>
+            <router-link v-if="userStore.isLogin" to="/orders" class="footer-link">账户中心</router-link>
             <router-link v-else to="/login" class="footer-link">登录 / 注册</router-link>
           </nav>
 

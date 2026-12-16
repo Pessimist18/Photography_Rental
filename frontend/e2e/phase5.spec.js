@@ -45,6 +45,9 @@ function createUserOrder(status = 'PENDING') {
     id: 1001,
     orderNo: 'ORD-20261209-0001',
     userId: TEST_USER.id,
+    primaryResourceType: 'EQUIPMENT',
+    primaryResourceName: '测试相机',
+    resources: [{ resourceType: 'EQUIPMENT', resourceName: '测试相机' }],
     totalAmount: 360,
     depositAmount: 1000,
     actualAmount: 1360,
@@ -382,7 +385,10 @@ test('普通用户可以从器材详情创建订单并进入订单列表', async
   expect(state.createOrderCalls[0].items).toEqual([
     { resourceType: 'EQUIPMENT', resourceId: 1, quantity: 1 }
   ])
-  await expect(page.getByText('ORD-20261209-0002')).toBeVisible()
+  await expect(page.locator('.orders-table .el-table__row')).toHaveCount(2)
+  await expect(page.getByText('ORD-20261209')).toHaveCount(0)
+  await expect(page.locator('.resource-type').first()).toHaveText('器材')
+  await expect(page.locator('.resource-name').first()).toHaveText('测试相机')
 })
 
 test('普通用户可以通过日历选择区间后预约', async ({ page }) => {
@@ -432,7 +438,7 @@ test('普通用户可以取消待审核订单', async ({ page }) => {
   const state = await installApiMocks(page)
   await page.goto('/orders')
 
-  const row = page.locator('.el-table__row').filter({ hasText: 'ORD-20261209-0001' })
+  const row = page.locator('.el-table__row').filter({ hasText: '测试相机' })
   await expect(row).toBeVisible()
   await row.getByRole('button', { name: '取消' }).click()
   await page.getByRole('button', { name: 'OK' }).click()
@@ -466,7 +472,7 @@ test('管理员可以查看包含用户信息和快照的订单详情', async ({
   await expect(page.getByRole('heading', { name: 'ORD-20261209-0001' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '用户信息' })).toBeVisible()
   await expect(page.getByText(TEST_USER.username)).toBeVisible()
-  await expect(page.getByText('资源名称（下单快照）')).toBeVisible()
+  await expect(page.getByText('名称（下单快照）')).toBeVisible()
   await expect(page.getByText('测试相机')).toBeVisible()
 })
 
